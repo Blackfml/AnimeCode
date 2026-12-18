@@ -16,6 +16,7 @@ from typing import Any
 from kore_common import (
     KORE_DIR,
     append_log,
+    brand_name,
     kore_launch_argv,
     is_port_open,
     spawn_detached,
@@ -258,7 +259,7 @@ def ensure_workers_running() -> dict[str, bool]:
                 proc = spawn_detached(_worker_cmd(role), pdeathsig=True)
                 assigned = win_job.assign(proc)
                 started[role] = True
-                append_log(f"spawned Kore worker: {role} (pid={proc.pid}, job={assigned})")
+                append_log(f"spawned {brand_name()} worker: {role} (pid={proc.pid}, job={assigned})")
             except Exception as exc:
                 append_log(f"failed to spawn worker {role}: {exc}")
     return started
@@ -691,7 +692,7 @@ class KoreNetworkEngine:
             if foreign:
                 owner_desc = f"PID {foreign.get('pid')} ({foreign.get('name') or foreign.get('exe') or 'processo externo'})"
                 self._last_rotate_ok = False
-                self._last_error = f"Porta {SERVICE_PROXY_PORT} ocupada por outra cópia: {owner_desc}. Feche-a para o Kore controlar o proxy."
+                self._last_error = f"Porta {SERVICE_PROXY_PORT} ocupada por outra cópia: {owner_desc}. Feche-a para o {brand_name()} controlar o proxy."
                 self._last_message = self._last_error
                 result = {"ok": False, "error": self._last_error, "message": self._last_message, "proxy_foreign_owner": foreign}
                 return result

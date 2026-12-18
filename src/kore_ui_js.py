@@ -52,6 +52,7 @@ _KORE_NATIVE_UI_JS = r'''
   window.__koreMounted = true;
   const BASE = '__KORE_BASE__';
   const VERSION = '__KORE_VERSION__';
+  const BRAND = window.__koreMobile ? 'AnimeCode' : 'Kore';
   const WORDMARK_CSS = __KORE_WORDMARK_CSS__;
 
   let wmStyle = document.getElementById('kore-wordmark-style');
@@ -1039,7 +1040,7 @@ _KORE_NATIVE_UI_JS = r'''
             <button type="button" class="kr-btn danger" data-provider-clear="${esc(p.id)}">Remover chave</button>
             <button type="button" class="kr-btn" data-provider-test="${esc(p.id)}">Testar endpoint</button>
           </div>
-        </div>`).join('') : '<div class="kr-card"><p class="kr-sub">Nenhum provider registrado. Edite <span class="kr-mono">~/.local/share/Kore/providers.json</span>.</p></div>';
+        </div>`).join('') : `<div class="kr-card"><p class="kr-sub">Nenhum provider registrado. ${window.__koreMobile ? 'Configure um provider no AnimeCode.' : 'Edite <span class="kr-mono">~/.local/share/Kore/providers.json</span>.'}</p></div>`;
       setBody(`
         <div class="kr-card">
           <div class="kr-row"><h3>Modo de saída</h3><span class="kr-mono">${esc(net.public_ip || '—')}</span></div>
@@ -2073,7 +2074,7 @@ _KORE_NATIVE_UI_JS = r'''
         </div>
         <div class="kr-card">
           <div class="kr-row"><h3>Autofix de erros</h3><span class="kr-sub">analisa saída de terminal</span></div>
-          <p class="kr-sub">Cole um erro de build, teste ou terminal. O Kore extrai arquivo/linha e monta um prompt de correção.</p>
+          <p class="kr-sub">Cole um erro de build, teste ou terminal. O ${BRAND} extrai arquivo/linha e monta um prompt de correção.</p>
           <textarea class="kr-input kr-textarea" id="krDevErrText" style="min-height:90px" placeholder="Cole aqui a saída do erro…">${esc(devState.errText || '')}</textarea>
           <div class="kr-row" style="gap:8px">
             <input class="kr-input" id="krDevErrCmd" placeholder="Comando executado (opcional)" value="${esc(devState.errCmd || '')}" style="flex:1 1 190px">

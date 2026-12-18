@@ -28,6 +28,11 @@ from kore_platform import (
 APP_NAME = "Kore"
 VERSION = "1.0.42"
 
+
+def brand_name() -> str:
+    """User-visible product name on the active platform."""
+    return "AnimeCode" if IS_ANDROID else "Kore"
+
 DAEMON_HOST = "127.0.0.1"
 DAEMON_PORT = int(os.environ.get("KORE_DAEMON_PORT") or 41990)
 PROXY_PORT = int(os.environ.get("KORE_PROXY_PORT") or 41987)

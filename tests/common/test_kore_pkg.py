@@ -15,6 +15,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
 
+import kore_common
 import kore_pkg
 
 
@@ -236,4 +237,4 @@ def test_uninstall_keeps_modified_files(pkg_env: dict[str, Path]) -> None:
 
 def test_base_package_is_reported_without_download(pkg_env: dict[str, Path]) -> None:
     results = kore_pkg.install_packages(["bash"])
-    assert results == [("bash", "", "já incluído no Kore")]
+    assert results == [("bash", "", f"já incluído no {kore_common.brand_name()}")]

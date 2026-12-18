@@ -170,7 +170,7 @@ def test_terminal_error_analyzer_and_autofix_prompt() -> None:
     assert "TS2322" in ts["summary"] and ts["confidence"] == "high"
     assert ts["excerpt"] and ts["detectedAt"] and len(ts["id"]) == 32
     prompt = kore_dev.build_autofix_prompt(ts, "bunx tsc --noEmit", 2)
-    assert "[Kore Autofix" in prompt
+    assert f"[{kore_dev.kore_common.brand_name()} Autofix" in prompt
     assert "Comando executado: `bunx tsc --noEmit` (exit code 2)" in prompt
     assert "Categoria: typescript" in prompt
     assert "Local: src/app.ts:12:4" in prompt
@@ -226,7 +226,7 @@ def test_bug_recorder_save_report_remove(dev_env: dict[str, Path]) -> None:
     assert kore_dev.list_bug_recordings(project, dev) == bugs
 
     prompt = kore_dev.build_bug_report_prompt(recording)
-    assert "[Kore Gravador de Bugs" in prompt and "Título: Falha ao salvar" in prompt
+    assert f"[{kore_dev.kore_common.brand_name()} Gravador de Bugs" in prompt and "Título: Falha ao salvar" in prompt
     assert "URL: http://127.0.0.1:41989/session/ses_1" in prompt
     assert "## Passos reproduzidos" in prompt and "1. [" in prompt and "#btn" in prompt
     assert "## Logs relevantes" in prompt and "[ERROR]" in prompt and "Error: boom" in prompt

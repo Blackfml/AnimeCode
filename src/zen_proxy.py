@@ -15,6 +15,7 @@ import threading
 import time
 import urllib.parse
 
+from kore_common import brand_name
 from ouc_common import (
     EGRESS_EPOCH_FILE,
     KEEPER_LOG_FILE,
@@ -565,9 +566,9 @@ class NoRealIpError(ConnectionRefusedError):
     """The only way out for OpenCode would be the user's own IP. Never fall back to a direct connection."""
 
 
-NO_REAL_IP_REASON = (
-    "Kore: WARP indisponivel no momento — conecte o Cloudflare WARP ou mude para Tor em Configuracoes > Kore"
-)
+def no_real_ip_reason() -> str:
+    brand = brand_name()
+    return f"{brand}: WARP indisponivel no momento — conecte o Cloudflare WARP ou mude para Tor em Configuracoes > {brand}"
 
 
 def _is_strict() -> bool:
@@ -583,9 +584,10 @@ def _friendly_reason(host: str, exc: BaseException, strict: bool) -> str:
             append_log(KEEPER_LOG_FILE, f"proxy: could not reach {host}: {type(exc).__name__}: {exc}")
         except Exception:
             pass
+    brand = brand_name()
     if strict:
-        return "Kore: WARP indisponivel com modo estrito ativo — reconecte o WARP ou mude para Tor"
-    return f"Kore: nao foi possivel conectar a {host} — verifique sua internet ou o modo de saida"
+        return f"{brand}: WARP indisponivel com modo estrito ativo — reconecte o WARP ou mude para Tor"
+    return f"{brand}: nao foi possivel conectar a {host} — verifique sua internet ou o modo de saida"
 
 
 def _relay(
@@ -990,12 +992,12 @@ def _make_handler(warp_state: _WarpState):
                 except Exception as exc:
                     if isinstance(exc, NoRealIpError):
                         _friendly_reason(host, exc, strict=True)  # logs it
-                        self._send_err(503, NO_REAL_IP_REASON)
+                        self._send_err(503, no_real_ip_reason())
                         return
                     if _is_opencode(host):
                         # Never retry OpenCode on a plain direct socket: that's the user's own IP.
                         _friendly_reason(host, exc, strict=True)  # logs it
-                        self._send_err(503, NO_REAL_IP_REASON)
+                        self._send_err(503, no_real_ip_reason())
                         return
                     if _is_strict() or _selected_relay():
                         self._send_err(503, _friendly_reason(host, exc, strict=True))
@@ -1031,12 +1033,12 @@ def _make_handler(warp_state: _WarpState):
             except Exception as exc:
                 if isinstance(exc, NoRealIpError):
                     _friendly_reason(host, exc, strict=True)  # logs it
-                    self._send_err(503, NO_REAL_IP_REASON)
+                    self._send_err(503, no_real_ip_reason())
                     return
                 if _is_opencode(host):
                     # Never retry OpenCode on a plain direct socket: that's the user's own IP.
                     _friendly_reason(host, exc, strict=True)  # logs it
-                    self._send_err(503, NO_REAL_IP_REASON)
+                    self._send_err(503, no_real_ip_reason())
                     return
                 if _is_strict() or _selected_relay():
                     self._send_err(503, _friendly_reason(host, exc, strict=True))

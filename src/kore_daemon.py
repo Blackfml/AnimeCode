@@ -30,6 +30,7 @@ from kore_common import (
     KORE_DIR,
     VERSION,
     append_log,
+    brand_name,
     daemon_launch_command,
     daemon_token,
     ensure_dirs,
@@ -587,7 +588,7 @@ class _KoreHandler(BaseHTTPRequestHandler):
                 return self._send_json(409, {"ok": False, "error": str(exc)})
             except ValueError as exc:
                 return self._send_json(400, {"ok": False, "error": str(exc)})
-            append_log(f"agente criado pelo Kore: {agent['id']}")
+            append_log(f"agente criado pelo {brand_name()}: {agent['id']}")
             return self._send_json(200, {"ok": True, "agent": agent})
         if path == "/api/agents/update":
             try:
@@ -601,7 +602,7 @@ class _KoreHandler(BaseHTTPRequestHandler):
                 return self._send_json(404, {"ok": False, "error": str(exc)})
             except ValueError as exc:
                 return self._send_json(400, {"ok": False, "error": str(exc)})
-            append_log(f"agente atualizado pelo Kore: {agent['id']}")
+            append_log(f"agente atualizado pelo {brand_name()}: {agent['id']}")
             return self._send_json(200, {"ok": True, "agent": agent})
         if path == "/api/agents/delete":
             try:
@@ -610,7 +611,7 @@ class _KoreHandler(BaseHTTPRequestHandler):
                 return self._send_json(404, {"ok": False, "error": str(exc)})
             except ValueError as exc:
                 return self._send_json(400, {"ok": False, "error": str(exc)})
-            append_log(f"agente excluído pelo Kore: {res['id']}")
+            append_log(f"agente excluído pelo {brand_name()}: {res['id']}")
             return self._send_json(200, {"ok": True, "deleted": res})
         if path == "/api/providers":
             act = str(body.get("action") or "status").strip().lower()
@@ -876,7 +877,7 @@ def run_daemon() -> int:
         except OSError as exc:
             append_log(f"daemon already running or port {DAEMON_PORT} busy: {exc}", level="warn")
             return 0
-        append_log(f"Kore daemon v{VERSION} listening on http://{DAEMON_HOST}:{DAEMON_PORT}")
+            append_log(f"{brand_name()} daemon v{VERSION} listening on http://{DAEMON_HOST}:{DAEMON_PORT}")
         try:
             server.serve_forever(poll_interval=0.5)
         except KeyboardInterrupt:

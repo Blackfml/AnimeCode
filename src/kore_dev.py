@@ -611,7 +611,7 @@ def analyze_terminal_error(output: str) -> dict[str, Any] | None:
 def build_autofix_prompt(diagnostic: dict[str, Any], command: str, exit_code: int | None = None) -> str:
     exit_part = f" (exit code {exit_code})" if exit_code is not None else ""
     lines = [
-        "[Kore Autofix · Correção automática de erro no terminal]",
+        f"[{kore_common.brand_name()} Autofix · Correção automática de erro no terminal]",
         f"Comando executado: `{command}`{exit_part}",
         f"Categoria: {diagnostic.get('category', 'unknown')}",
         f"Causa identificada: {diagnostic.get('summary', '')}",
@@ -739,7 +739,7 @@ def remove_bug_recording(directory: str | Path, bug_id: str, base_dir: str | Pat
 
 def build_bug_report_prompt(recording: dict[str, Any]) -> str:
     lines = [
-        "[Kore Gravador de Bugs · Pacote de reprodução]",
+        f"[{kore_common.brand_name()} Gravador de Bugs · Pacote de reprodução]",
         f'Título: {recording.get("title") or "Bug gravado"}',
         f'Projeto: {recording.get("directory") or ""}',
     ]

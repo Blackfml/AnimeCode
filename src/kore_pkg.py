@@ -28,6 +28,8 @@ import urllib.parse
 import urllib.request
 from typing import Any, Callable, Iterable
 
+from kore_common import brand_name
+
 TERMUX_FILES_ROOT = "/data/data/com.termux/files"
 TERMUX_USR = TERMUX_FILES_ROOT + "/usr"
 DEFAULT_REPO_URL = "https://packages.termux.dev/apt/termux-main"
@@ -788,8 +790,9 @@ def install_packages(
     results: list[tuple[str, str, str]] = []
     for name, action in actions:
         if action == "base":
-            results.append((name, "", "já incluído no Kore"))
-            log(f"{name}: já incluído no runtime do Kore.")
+            brand = brand_name()
+            results.append((name, "", f"já incluído no {brand}"))
+            log(f"{name}: já incluído no runtime do {brand}.")
         elif action == "installed":
             version = str(state["installed"].get(name, {}).get("version") or "")
             results.append((name, version, "já instalado"))
@@ -1077,7 +1080,7 @@ def _cmd_restore(_args: argparse.Namespace) -> int:
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="pkg",
-        description="Instala pacotes oficiais do Termux no runtime do Kore (aarch64).",
+        description=f"Instala pacotes oficiais do Termux no runtime do {brand_name()} (aarch64).",
     )
     sub = parser.add_subparsers(dest="command")
 

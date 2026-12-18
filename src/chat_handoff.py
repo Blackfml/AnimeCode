@@ -29,6 +29,7 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
+from kore_common import brand_name
 from ouc_common import DEST_DIR, GUARD_DIR, SERVICE_PROXY_PORT, find_opencode_cli, opencode_db_path
 
 # Enabled by default: OpenCode enforces free-tier limits per chat session ID AND per egress IP
@@ -326,7 +327,7 @@ def build_handoff(session_id: str, original_request: str = "") -> str:
     out = [
         "# Continuing an earlier chat (seamless limit handoff)",
         "",
-        f"Kore opened this new session automatically after rotating to a fresh IP because the previous session "
+        f"{brand_name()} opened this new session automatically after rotating to a fresh IP because the previous session "
         f"(\"{title}\") hit OpenCode's per-chat / per-IP free usage limit.",
         "",
         "**Instructions:** continue seamlessly from the exact point where the previous session stopped. "

@@ -208,7 +208,7 @@ def clear(project: Any) -> dict[str, Any]:
         current = _read_agents(agents)
         match = BLOCK_RE.search(current)
         if not match:
-            return {'ok': False, 'error': 'Nenhum bloco de jailbreak do Kore neste AGENTS.md.'}
+            return {'ok': False, 'error': f'Nenhum bloco de jailbreak do {kore_common.brand_name()} neste AGENTS.md.'}
         meta = META_RE.search(match.group(1))
         updated = BLOCK_RE.sub('', current, count=1)
         if not updated.strip():

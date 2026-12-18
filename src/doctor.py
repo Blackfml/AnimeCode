@@ -9,7 +9,7 @@ import socket
 import sys
 from pathlib import Path
 
-from kore_common import VERSION
+from kore_common import VERSION, brand_name
 from kore_platform import opencode_service_file
 from ouc_common import (
     BIN_DIR,
@@ -63,7 +63,7 @@ def _worker_installed_hint(role: str) -> str:
     """What to tell the user when a worker is down, per platform."""
     if IS_WINDOWS:
         return f"run: schtasks /Run /TN {TASK_KEEPER if role == 'keeper' else TASK_GUARD}"
-    return "start OpenCode (the Kore daemon respawns workers automatically)"
+    return f"start OpenCode (the {brand_name()} daemon respawns workers automatically)"
 
 
 def main() -> int:
@@ -76,7 +76,7 @@ def main() -> int:
 
     print("")
     print("  ======================================")
-    print(f"  Kore {VERSION} — doctor")
+    print(f"  {brand_name()} {VERSION} — doctor")
     print("  ======================================")
     print("")
 
@@ -255,7 +255,7 @@ def main() -> int:
         )
     else:
         _warn(
-            f"Desktop/service proxy not listening on 127.0.0.1:{SERVICE_PROXY_PORT} — restart the Kore daemon "
+            f"Desktop/service proxy not listening on 127.0.0.1:{SERVICE_PROXY_PORT} — restart the {brand_name()} daemon "
             f"(or press Fix everything in the app)"
         )
 
