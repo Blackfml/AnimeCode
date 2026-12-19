@@ -4,9 +4,13 @@ from __future__ import annotations
 import hashlib
 import io
 import json
+import os
 from pathlib import Path
 import re
 import shutil
+import signal
+import subprocess
+import sys
 import threading
 import time
 import urllib.error
@@ -16,6 +20,7 @@ import zipfile
 from typing import Any
 
 from zencode_common import (
+    LOGS_DIR,
     PLUGINS_DIR,
     REGISTRY_URLS,
     append_log,
@@ -276,6 +281,220 @@ def _install_native_skills(root: Path, pid: str) -> list[str]:
 def _is_native_install(info: dict[str, Any]) -> bool:
     return bool(info.get("native"))
 
+def _plugin_server_script(plugin_id: str) -> Path | None:
+    pid = _slugify(plugin_id)
+    if not _ID_RE.match(pid):
+        return None
+    plugin_dir = PLUGINS_DIR / pid
+    try:
+        root = plugin_dir.resolve()
+        target = (plugin_dir / "server.py").resolve()
+    except OSError:
+        return None
+    if root not in target.parents or not target.is_file():
+        return None
+    return target
+
+
+def _server_pid_file(plugin_id: str) -> Path:
+    return PLUGINS_DIR / plugin_id / "_server.pid"
+
+
+def _server_log_file(plugin_id: str) -> Path:
+    return LOGS_DIR / f"plugin-{plugin_id}-server.log"
+
+
+def _read_pid(path: Path) -> int:
+    try:
+        value = int(path.read_text(encoding="utf-8").strip())
+        return value if value > 1 else 0
+    except (OSError, ValueError):
+        return 0
+
+
+def _pid_alive(pid: int) -> bool:
+    if pid <= 1:
+        return False
+    if os.name == "nt":
+        try:
+            import ctypes
+
+            handle = ctypes.windll.kernel32.OpenProcess(0x1000, False, pid)
+            if handle:
+                ctypes.windll.kernel32.CloseHandle(handle)
+                return True
+            return False
+        except Exception:
+            return False
+    try:
+        os.kill(pid, 0)
+        return True
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    except OSError:
+        return False
+
+
+def _server_log_tail(plugin_id: str, lines: int = 8) -> list[str]:
+    try:
+        path = _server_log_file(plugin_id)
+        if path.is_file():
+            return path.read_text(encoding="utf-8", errors="replace").splitlines()[-lines:]
+    except OSError:
+        pass
+    return []
+
+
+def server_status(plugin_id: str) -> dict[str, Any]:
+    pid = _slugify(plugin_id)
+    with _LOCK:
+        script = _plugin_server_script(pid)
+        if script is None:
+            return {
+                "ok": False,
+                "error": "Este plugin não possui um servidor server.py.",
+                "id": pid,
+                "available": False,
+                "running": False,
+                "pid": 0,
+                "log": [],
+            }
+        proc_pid = _read_pid(_server_pid_file(pid))
+        running = _pid_alive(proc_pid)
+        if not running and proc_pid:
+            _server_pid_file(pid).unlink(missing_ok=True)
+            proc_pid = 0
+        return {
+            "ok": True,
+            "id": pid,
+            "available": True,
+            "running": running,
+            "pid": proc_pid if running else 0,
+            "log": _server_log_tail(pid),
+        }
+
+
+def start_server(plugin_id: str) -> dict[str, Any]:
+    pid = _slugify(plugin_id)
+    with _LOCK:
+        script = _plugin_server_script(pid)
+        if script is None:
+            return {"ok": False, "error": "Este plugin não possui um servidor server.py."}
+        installed = _load_installed()
+        info = installed.get(pid)
+        if not info:
+            return {"ok": False, "error": "Plugin não está instalado."}
+        if not info.get("enabled", True):
+            return {"ok": False, "error": "Ative o plugin antes de iniciar o servidor."}
+        old_pid = _read_pid(_server_pid_file(pid))
+        if _pid_alive(old_pid):
+            status = server_status(pid)
+            status["message"] = "Servidor já está em execução."
+            return status
+        log_path = _server_log_file(pid)
+        log_path.parent.mkdir(parents=True, exist_ok=True)
+        env = dict(os.environ)
+        env["PYTHONUNBUFFERED"] = "1"
+        env["PYTHONIOENCODING"] = "utf-8"
+        kwargs: dict[str, Any] = dict(
+            cwd=str(script.parent),
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            close_fds=True,
+            env=env,
+        )
+        if os.name == "nt":
+            kwargs["creationflags"] = getattr(subprocess, "CREATE_NO_WINDOW", 0) | getattr(
+                subprocess, "CREATE_NEW_PROCESS_GROUP", 0
+            )
+        else:
+            kwargs["start_new_session"] = True
+        try:
+            with open(log_path, "ab") as log_fp:
+                log_fp.write(
+                    f"\n--- {time.strftime('%Y-%m-%d %H:%M:%S')} iniciando servidor do plugin {pid} ---\n".encode("utf-8")
+                )
+                log_fp.flush()
+                kwargs["stdout"] = log_fp
+                proc = subprocess.Popen([sys.executable, "-u", str(script)], **kwargs)
+        except OSError as exc:
+            return {"ok": False, "error": f"Não foi possível iniciar o servidor: {exc}"}
+        _server_pid_file(pid).write_text(str(proc.pid), encoding="utf-8")
+        time.sleep(0.5)
+        if proc.poll() is not None:
+            _server_pid_file(pid).unlink(missing_ok=True)
+            return {
+                "ok": False,
+                "error": f"O servidor encerrou ao iniciar (código {proc.returncode}).",
+                "id": pid,
+                "available": True,
+                "running": False,
+                "pid": 0,
+                "log": _server_log_tail(pid),
+            }
+        append_log(f"plugin server started: {pid} pid={proc.pid}")
+        return {
+            "ok": True,
+            "id": pid,
+            "available": True,
+            "running": True,
+            "pid": proc.pid,
+            "log": _server_log_tail(pid),
+            "message": "Servidor iniciado.",
+        }
+
+
+def stop_server(plugin_id: str) -> dict[str, Any]:
+    pid = _slugify(plugin_id)
+    with _LOCK:
+        pid_file = _server_pid_file(pid)
+        proc_pid = _read_pid(pid_file)
+        if not _pid_alive(proc_pid):
+            pid_file.unlink(missing_ok=True)
+            status = server_status(pid)
+            status["message"] = "Servidor já estava parado."
+            return status
+        try:
+            if os.name == "nt":
+                subprocess.run(
+                    ["taskkill", "/PID", str(proc_pid), "/T", "/F"],
+                    stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL,
+                    timeout=5,
+                )
+            else:
+                os.kill(proc_pid, signal.SIGTERM)
+        except ProcessLookupError:
+            pass
+        except Exception as exc:
+            return {"ok": False, "error": f"Falha ao parar o servidor: {exc}"}
+        deadline = time.monotonic() + 4.0
+        while time.monotonic() < deadline and _pid_alive(proc_pid):
+            time.sleep(0.1)
+        if _pid_alive(proc_pid) and os.name != "nt":
+            try:
+                os.kill(proc_pid, signal.SIGKILL)
+            except OSError:
+                pass
+            time.sleep(0.2)
+        pid_file.unlink(missing_ok=True)
+        append_log(f"plugin server stopped: {pid} pid={proc_pid}")
+        status = server_status(pid)
+        status["ok"] = not status.get("running", False)
+        status["message"] = "Servidor parado."
+        return status
+
+
+def restart_server(plugin_id: str) -> dict[str, Any]:
+    stop_server(plugin_id)
+    time.sleep(0.15)
+    return start_server(plugin_id)
+
+
+
 
 def _compatible(info: dict[str, Any], pid: str) -> bool:
     if _is_native_install(info):
@@ -292,6 +511,7 @@ def install_from_repo(repo: str, branch: str = "main", meta: dict[str, Any] | No
         raise ValueError("ID de plugin inválido.")
 
     with _LOCK:
+        stop_server(pid)
         target = PLUGINS_DIR / pid
         _safe_extract_zip(zip_bytes, target)
         try:
@@ -344,6 +564,8 @@ def set_enabled(plugin_id: str, enabled: bool) -> dict[str, Any]:
         if pid not in installed:
             return {"ok": False, "error": "Plugin não está instalado."}
         info = installed[pid]
+        if not enabled:
+            stop_server(pid)
         if _is_native_install(info):
             dest = _native_plugins_dir() / pid
             disabled = _native_disabled_path(pid)
@@ -369,6 +591,7 @@ def uninstall(plugin_id: str) -> dict[str, Any]:
     with _LOCK:
         installed = _load_installed()
         info = installed.pop(pid, None) or {}
+        stop_server(pid)
         _save_installed(installed)
         target = PLUGINS_DIR / pid
         if target.exists():
@@ -421,6 +644,7 @@ def catalog(force: bool = False) -> dict[str, Any]:
         if inst:
             item["compatible"] = _compatible(inst, pid)
             item["native"] = _is_native_install(inst)
+            item["server"] = _plugin_server_script(pid) is not None
         items.append(item)
 
     # Include locally/custom-installed plugins not currently in remote registry
@@ -441,6 +665,7 @@ def catalog(force: bool = False) -> dict[str, Any]:
             "installed_version": str(inst.get("version") or "1.0.0"),
             "compatible": _compatible(inst, pid),
             "native": _is_native_install(inst),
+            "server": _plugin_server_script(pid) is not None,
         })
 
     return {
@@ -566,6 +791,7 @@ def active_bundle() -> dict[str, Any]:
             "installed": True,
             "compatible": _compatible(info, pid),
             "native": _is_native_install(info),
+            "server": _plugin_server_script(pid) is not None,
             "repo": str(info.get("repo") or ""),
         })
         if not enabled:

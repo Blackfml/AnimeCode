@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.50 — Servidor de plugins, backup e diagnóstico
+
+- Loja de plugins ganhou o card **Servidor do plugin**: mostra se o servidor está online (com PID), permite iniciar, parar e atualizar o status e exibe as últimas linhas do log; ao desabilitar, remover ou reinstalar o plugin o servidor é encerrado.
+- Backup em um clique nas Configurações: baixa um ZIP com configurações, agentes, skills, plugins instalados e plugins nativos, e restaura o arquivo com validação de tamanho e caminhos.
+- Relatório de diagnóstico em JSON com versão, runtime, permissões, agentes, skills, plugins (incluindo status do servidor) e últimas linhas de log do daemon, sem senhas ou tokens.
+- Faixa de aviso fixa no topo do chat quando o Modo controle total está ativo, com botão **Desligar** para voltar ao modo padrão na hora.
+- Versão atualizada para 1.0.50 (versionCode 51) e runtime interno para 45.
+
 ## 1.0.49 — Modo controle total
 
 - Nova opção **Modo controle total** nas Configurações do app: quando ativada, o agente pode executar comandos, instalar pacotes, baixar, extrair e alterar arquivos sem pedir autorização a cada ação.

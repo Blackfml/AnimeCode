@@ -18,6 +18,7 @@ from typing import Any
 
 import chat_handoff
 import zencode_agents
+import zencode_backup
 import zencode_asar
 import zencode_dev
 import zencode_files
@@ -359,6 +360,12 @@ class _ZenCodeHandler(BaseHTTPRequestHandler):
         if path == "/api/plugins":
             force = (qs.get("force") or [""])[0] == "1"
             return self._send_json(200, zencode_plugins.catalog(force=force))
+        if path == "/api/plugins/server":
+            if not self._authorized(qs):
+                return self._send_json(403, {"ok": False, "error": "Token ausente ou inválido."})
+            pid = ((qs.get("id") or [""])[0] or "").strip()
+            res = zencode_plugins.server_status(pid)
+            return self._send_json(200 if res.get("ok") else 400, res)
         if path == "/api/plugins/bundle":
             return self._send_json(200, zencode_plugins.active_bundle())
         if path == "/api/plugins/asset":
@@ -415,6 +422,50 @@ class _ZenCodeHandler(BaseHTTPRequestHandler):
                 "X-Content-Type-Options": "nosniff",
             }
             return self._send_bytes(200, ctype, raw, headers)
+        if path == "/api/backup/export":
+            if not self._authorized(qs):
+                return self._send_json(403, {"ok": False, "error": "Token ausente ou inválido."})
+            try:
+                raw = zencode_backup.build_backup_bytes()
+            except Exception as exc:
+                append_log(f"falha ao gerar backup: {exc}", level="warn")
+                return self._send_json(500, {"ok": False, "error": f"Não foi possível gerar o backup: {exc}"})
+            name = re.sub(r"[^A-Za-z0-9._-]+", "-", ((qs.get("name") or ["zencode-backup.zip"])[0] or "")).strip("-")
+            if not name.lower().endswith(".zip"):
+                name = (name or "zencode-backup") + ".zip"
+            quoted = urllib.parse.quote(name, safe="")
+            headers = {
+                "Content-Disposition": f"attachment; filename=\"backup.zip\"; filename*=UTF-8''{quoted}",
+                "X-Content-Type-Options": "nosniff",
+            }
+            return self._send_bytes(200, "application/zip", raw, headers)
+        if path == "/api/diagnostics":
+            if not self._authorized(qs):
+                return self._send_json(403, {"ok": False, "error": "Token ausente ou inválido."})
+            data = zencode_backup.build_diagnostics()
+            try:
+                data["network_logs"] = _NET.recent_logs(120)
+            except Exception as exc:
+                data["network_logs"] = {"error": str(exc)}
+            return self._send_json(200, data)
+        if path == "/api/diagnostics/export":
+            if not self._authorized(qs):
+                return self._send_json(403, {"ok": False, "error": "Token ausente ou inválido."})
+            data = zencode_backup.build_diagnostics()
+            try:
+                data["network_logs"] = _NET.recent_logs(120)
+            except Exception as exc:
+                data["network_logs"] = {"error": str(exc)}
+            raw = (json.dumps(data, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
+            name = re.sub(r"[^A-Za-z0-9._-]+", "-", ((qs.get("name") or ["zencode-diagnostico.json"])[0] or "")).strip("-")
+            if not name.lower().endswith(".json"):
+                name = (name or "zencode-diagnostico") + ".json"
+            quoted = urllib.parse.quote(name, safe="")
+            headers = {
+                "Content-Disposition": f"attachment; filename=\"diagnostico.json\"; filename*=UTF-8''{quoted}",
+                "X-Content-Type-Options": "nosniff",
+            }
+            return self._send_bytes(200, "application/json; charset=utf-8", raw, headers)
         if path == "/api/skills":
             if not self._authorized(qs):
                 return self._send_json(403, {"ok": False, "error": "Token ausente ou inválido."})
@@ -480,6 +531,28 @@ class _ZenCodeHandler(BaseHTTPRequestHandler):
                 return self._send_json(500, {"ok": False, "error": "Não foi possível salvar o arquivo."})
             append_log(f"arquivo enviado pelo ZenCode: {saved.get('name')}")
             return self._send_json(200, {"ok": True, "file": saved, "files": zencode_files.list_files()})
+        if path == "/api/backup/restore":
+            try:
+                length = int(self.headers.get("Content-Length") or 0)
+            except (TypeError, ValueError):
+                length = -1
+            if length <= 0:
+                return self._send_json(400, {"ok": False, "error": "Arquivo de backup vazio."})
+            if length > zencode_backup.MAX_BACKUP_BYTES:
+                self.close_connection = True
+                return self._send_json(413, {"ok": False, "error": "Backup maior que 64 MiB."})
+            raw = self.rfile.read(length)
+            try:
+                res = zencode_backup.restore_backup_bytes(raw)
+            except ValueError as exc:
+                return self._send_json(400, {"ok": False, "error": str(exc)})
+            except Exception as exc:
+                append_log(f"falha ao restaurar backup: {exc}", level="warn")
+                return self._send_json(500, {"ok": False, "error": f"Não foi possível restaurar o backup: {exc}"})
+            append_log(
+                f"backup restaurado: agentes={res.get('agents', 0)} skills={res.get('skills', 0)} plugins={res.get('plugins', 0)}"
+            )
+            return self._send_json(200, res)
         try:
             body = self._read_json()
         except Exception:
@@ -689,6 +762,18 @@ class _ZenCodeHandler(BaseHTTPRequestHandler):
             return self._send_json(200 if res.get("ok") else 400, res)
         if path == "/api/themes/wallpaper-clear":
             res = opennexus_themes.clear_wallpaper()
+            return self._send_json(200 if res.get("ok") else 400, res)
+        if path == "/api/plugins/server":
+            pid = str(body.get("id") or "").strip()
+            act = str(body.get("action") or "status").strip().lower()
+            if act == "start":
+                res = zencode_plugins.start_server(pid)
+            elif act == "stop":
+                res = zencode_plugins.stop_server(pid)
+            elif act == "restart":
+                res = zencode_plugins.restart_server(pid)
+            else:
+                res = zencode_plugins.server_status(pid)
             return self._send_json(200 if res.get("ok") else 400, res)
         if path == "/api/plugins/install":
             try:

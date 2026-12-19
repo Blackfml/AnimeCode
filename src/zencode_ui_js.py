@@ -77,6 +77,12 @@ _ZENCODE_NATIVE_UI_JS = r'''
   .kr-fab[hidden]{display:none!important}
   .kr-fab.kr-fab-compact{width:30px;padding:0;justify-content:center;gap:0}
   .kr-fab.kr-fab-compact #krFabLabel{display:none}
+  .kr-full-access{position:fixed;left:50%;top:calc(52px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:2147482350;display:flex;align-items:center;gap:10px;max-width:min(520px,calc(100vw - 20px));padding:7px 9px 7px 12px;border-radius:11px;border:1px solid rgba(251,191,36,.55);background:color-mix(in srgb,var(--surface-raised-strong,#1a1e28) 88%,#7c2d12);color:var(--text-base,#eef1f7);font-family:inherit;font-size:12px;font-weight:600;line-height:1.25;box-shadow:0 10px 30px rgba(0,0,0,.45);box-sizing:border-box}
+  .kr-full-access[hidden]{display:none!important}
+  .kr-full-access-dot{flex:none;width:7px;height:7px;border-radius:50%;background:var(--v2-state-text-warning,#fbbf24);box-shadow:0 0 8px var(--v2-state-text-warning,#fbbf24);animation:krPulse 1.2s infinite}
+  .kr-full-access-label{min-width:0;flex:1 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .kr-full-access-stop{flex:none;min-height:28px;padding:4px 10px;border-radius:7px;border:1px solid rgba(251,191,36,.55);background:rgba(251,191,36,.14);color:var(--v2-state-text-warning,#fbbf24);font-family:inherit;font-size:11.5px;font-weight:700;cursor:pointer}
+  .kr-full-access-stop:active{background:rgba(251,191,36,.25)}
   .kr-backdrop{position:fixed;inset:0;z-index:2147482900;background:color-mix(in srgb,var(--zencode-deep,var(--v2-background-bg-deep,#04060b)) 74%,transparent);display:grid;place-items:center;padding:12px;animation:krFade .14s ease-out;overscroll-behavior:contain}
   .kr-backdrop[hidden]{display:none!important}
   .kr-modal{--kr-bg:var(--zencode-deep,var(--background-strong,#0c0e14));--kr-panel:var(--zencode-panel,var(--surface-raised-base,#13161f));--kr-elev:var(--zencode-raised,var(--surface-raised-strong,#1a1e2a));--kr-line:var(--border-base,rgba(255,255,255,.09));--kr-text:var(--zencode-text,var(--text-base,#eef1f7));--kr-muted:var(--zencode-muted,var(--text-weak,#8f98ab));--kr-accent:var(--zencode-accent,var(--text-interactive-base,#96a8ff));--kr-on-accent:var(--zencode-on-accent,var(--text-on-brand-base,#090b10));--kr-warn:var(--v2-state-text-warning,var(--text-warning,#fbbf24));--kr-ok:var(--v2-state-text-success,var(--text-success,#4ade80));width:min(940px,calc(100vw - 24px));height:min(680px,calc(100vh - 24px));height:min(680px,calc(100dvh - 24px));display:grid;grid-template-columns:clamp(170px,22vw,214px) minmax(0,1fr);border-radius:16px;background:var(--kr-bg);border:1px solid var(--kr-line);box-shadow:0 32px 90px rgba(0,0,0,.72),inset 0 1px rgba(255,255,255,.06);color:var(--kr-text);overflow:hidden;font-family:inherit;font-size:13px;line-height:1.45}
@@ -224,6 +230,7 @@ _ZENCODE_NATIVE_UI_JS = r'''
     .kr-agent-row{flex-wrap:wrap}
     .kr-toast{left:12px;right:12px;bottom:max(12px,env(safe-area-inset-bottom));max-width:none;border-radius:10px;text-align:center}
     .kr-fab{top:max(10px,env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right))}
+    .kr-full-access{left:8px;right:8px;top:calc(52px + env(safe-area-inset-top,0px));transform:none;max-width:none}
   }
   @media(max-width:380px){.kr-scroll{padding-left:max(10px,env(safe-area-inset-left));padding-right:max(10px,env(safe-area-inset-right))}.kr-card{padding:11px}.kr-file-actions{margin-left:0;flex-basis:100%}}
   @media(max-height:560px) and (min-width:761px){.kr-backdrop{padding:8px}.kr-modal{height:min(680px,calc(100vh - 16px));height:min(680px,calc(100dvh - 16px))}.kr-side{padding-top:10px;padding-bottom:10px}.kr-side-foot{display:none}.kr-brand{padding-bottom:8px;margin-bottom:4px}.kr-side-btn{padding-top:6px;padding-bottom:6px}.kr-main-head{padding-top:10px;padding-bottom:8px}.kr-scroll{padding-top:12px;padding-bottom:16px}}
@@ -291,6 +298,27 @@ _ZENCODE_NATIVE_UI_JS = r'''
   fab.setAttribute('aria-label', 'Abrir ZenCode');
   fab.innerHTML = '<span class="kr-nav-dot" id="krFabDot" style="margin:0"></span><span id="krFabLabel">ZenCode</span>';
   document.body.appendChild(fab);
+
+  const fullAccessBanner = document.createElement('div');
+  fullAccessBanner.className = 'kr-full-access';
+  fullAccessBanner.id = 'krFullAccessBanner';
+  fullAccessBanner.hidden = true;
+  fullAccessBanner.setAttribute('role', 'status');
+  fullAccessBanner.innerHTML = '<span class="kr-full-access-dot" aria-hidden="true"></span><span class="kr-full-access-label">Controle total ativo: o agente executa ações sem pedir aprovação</span><button type="button" class="kr-full-access-stop" id="krFullAccessStop">Desligar</button>';
+  if (window.__zencodeMobile) document.body.appendChild(fullAccessBanner);
+  fullAccessBanner.querySelector('#krFullAccessStop').onclick = async () => {
+    try {
+      const res = await api('/api/settings', { method: 'POST', body: { full_access: false } });
+      if (!state.settings) state.settings = {};
+      state.settings.full_access = false;
+      applyFullAccessBanner();
+      if (activeTab === 'settings' && !backdrop.hidden) scheduleRender();
+      if (res && res.android_policy && res.android_policy !== 'ok' && res.android_policy !== 'fora do APK') toast('Controle total desativado, mas a política Android não foi aplicada: ' + res.android_policy);
+      else toast('Modo controle total desligado: comandos voltam a pedir aprovação.');
+    } catch (e) {
+      toast(e.message);
+    }
+  };
 
   // Native-style modal dialog
   const backdrop = document.createElement('div');
@@ -465,6 +493,7 @@ _ZENCODE_NATIVE_UI_JS = r'''
   let pluginPanels = [];
   let pluginSelected = '';
   let pluginRuntimeErrors = {};
+  let pluginServerState = { id: '', loading: false, data: null, error: '' };
   let activePluginIdForRegister = '';
   let pluginPanelRevision = 0;
   let pluginPanelMountedKey = '';
@@ -732,6 +761,11 @@ _ZENCODE_NATIVE_UI_JS = r'''
     const cfg = state.settings || {};
     fab.classList.toggle('kr-fab-compact', cfg.mobile_fab_compact === true);
     syncFabVisibility();
+    applyFullAccessBanner();
+  }
+  function applyFullAccessBanner() {
+    const active = window.__zencodeMobile === true && state.settings && state.settings.full_access === true;
+    fullAccessBanner.hidden = !active;
   }
   function syncFabVisibility() {
     const cfg = state.settings || {};
@@ -1152,6 +1186,19 @@ _ZENCODE_NATIVE_UI_JS = r'''
       }
       if (!backdrop.hidden && activeTab === 'plugins') scheduleRender();
     } catch (e) {}
+  }
+
+  async function loadPluginServer(id) {
+    const pid = String(id || '').trim();
+    if (!pid) return;
+    pluginServerState = { id: pid, loading: true, data: null, error: '' };
+    try {
+      const data = await api('/api/plugins/server?id=' + encodeURIComponent(pid));
+      if (pluginServerState.id === pid) pluginServerState = { id: pid, loading: false, data, error: '' };
+    } catch (e) {
+      if (pluginServerState.id === pid) pluginServerState = { id: pid, loading: false, data: null, error: e.message };
+    }
+    if (!backdrop.hidden && activeTab === 'plugins') scheduleRender();
   }
 
   const TITLES = {
@@ -1982,6 +2029,24 @@ _ZENCODE_NATIVE_UI_JS = r'''
         const pl = installed.find(x => x.id === pid);
         return `<p class="kr-sub" style="color:var(--kr-warn)">Falha ao executar ${esc((pl && pl.name) || pid)}: ${esc(pluginRuntimeErrors[pid])}</p>`;
       }).join('');
+      let serverHtml = '';
+      if (selectedPlugin && selectedPlugin.server) {
+        const st = pluginServerState.id === selectedPlugin.id ? pluginServerState : null;
+        const running = !!(st && st.data && st.data.running);
+        const srvPid = st && st.data ? Number(st.data.pid || 0) : 0;
+        const srvLog = st && st.data && Array.isArray(st.data.log) ? st.data.log : [];
+        const srvTag = !st || st.loading ? 'verificando…' : (st.error ? 'erro' : (running ? 'online ✓' : 'parado'));
+        serverHtml = `<div class="kr-plugin-detail" style="border-top:1px solid var(--kr-line);padding-top:10px;gap:8px">
+          <div class="kr-row"><strong>Servidor do plugin</strong><span class="kr-tag">${esc(srvTag)}${running && srvPid ? ' · PID ' + srvPid : ''}</span></div>
+          <p class="kr-sub">${st && st.error ? esc(st.error) : 'Executa o server.py do plugin em segundo plano para liberar as ferramentas (ex.: Dark Moon na porta 8787).'}</p>
+          ${srvLog.length ? `<pre class="kr-logbox" style="max-height:120px">${esc(srvLog.join('\n'))}</pre>` : ''}
+          <div class="kr-row" style="gap:8px;justify-content:flex-start;flex-wrap:wrap">
+            <button type="button" class="kr-btn primary" id="krPlSrvStart" ${running || (st && st.loading) ? 'disabled' : ''}>Iniciar</button>
+            <button type="button" class="kr-btn" id="krPlSrvStop" ${!running || (st && st.loading) ? 'disabled' : ''}>Parar</button>
+            <button type="button" class="kr-btn" id="krPlSrvRefresh" ${st && st.loading ? 'disabled' : ''}>Atualizar status</button>
+          </div>
+        </div>`;
+      }
       const hubHtml = installed.length ? `
         <div class="kr-card">
           <div class="kr-row">
@@ -2012,6 +2077,7 @@ _ZENCODE_NATIVE_UI_JS = r'''
                          : (selectedPlugin.entry_js
                            ? 'Script ativo, mas não registrou um painel próprio. Se ele cria um botão flutuante (como o ImGui), use o botão na interface.'
                            : 'Tema CSS ativo.')))}</p>
+                   ${serverHtml}
                  </div>`
               : ''}
         </div>` : '';
@@ -2072,11 +2138,32 @@ _ZENCODE_NATIVE_UI_JS = r'''
         };
       });
       body.querySelectorAll('[data-pl-toggle]').forEach(el => {
-        el.onchange = async () => { await api('/api/plugins/toggle', { method: 'POST', body: { id: el.dataset.plToggle, enabled: el.checked } }); await loadPlugins(false); await syncPluginBundle(true); };
+        el.onchange = async () => {
+          pluginServerState = { id: '', loading: false, data: null, error: '' };
+          await api('/api/plugins/toggle', { method: 'POST', body: { id: el.dataset.plToggle, enabled: el.checked } });
+          await loadPlugins(false); await syncPluginBundle(true);
+        };
       });
       body.querySelectorAll('[data-pl-del]').forEach(b => {
-        b.onclick = async () => { await api('/api/plugins/uninstall', { method: 'POST', body: { id: b.dataset.plDel } }); toast('Plugin removido.'); await loadPlugins(true); await syncPluginBundle(true); };
+        b.onclick = async () => {
+          pluginServerState = { id: '', loading: false, data: null, error: '' };
+          await api('/api/plugins/uninstall', { method: 'POST', body: { id: b.dataset.plDel } });
+          toast('Plugin removido.'); await loadPlugins(true); await syncPluginBundle(true);
+        };
       });
+      const srvRun = async action => {
+        if (!selectedPlugin || !selectedPlugin.server) return;
+        toast(action === 'start' ? 'Iniciando servidor do plugin…' : (action === 'stop' ? 'Parando servidor do plugin…' : 'Reiniciando servidor do plugin…'));
+        try {
+          const r = await api('/api/plugins/server', { method: 'POST', body: { id: selectedPlugin.id, action } });
+          toast(r.message || (r.running ? 'Servidor do plugin online.' : 'Servidor do plugin parado.'));
+        } catch (e) { toast(e.message); }
+        await loadPluginServer(selectedPlugin.id);
+      };
+      if (body.querySelector('#krPlSrvStart')) body.querySelector('#krPlSrvStart').onclick = () => srvRun('start');
+      if (body.querySelector('#krPlSrvStop')) body.querySelector('#krPlSrvStop').onclick = () => srvRun('stop');
+      if (body.querySelector('#krPlSrvRefresh')) body.querySelector('#krPlSrvRefresh').onclick = () => loadPluginServer(selectedPlugin.id);
+      if (selectedPlugin && selectedPlugin.server && pluginServerState.id !== selectedPlugin.id && !pluginServerState.loading) loadPluginServer(selectedPlugin.id);
       mountPluginPanel();
       return;
     }
@@ -2696,6 +2783,20 @@ _ZENCODE_NATIVE_UI_JS = r'''
     const runtimeTag = runtimeState.loading
       ? 'verificando…'
       : (runtimeState.error ? 'offline' : (rd && rd.ready ? 'pronto ✓' : (rd && rd.restarting ? 'reiniciando…' : 'incompleto')));
+    const backupStamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+    const backupToken = encodeURIComponent(window.__ZENCODE_TOKEN__ || '');
+    const backupCard = `
+      <div class="kr-card">
+        <h3>Backup e diagnóstico</h3>
+        <p class="kr-sub">O backup salva configurações, agentes, skills e plugins instalados em um arquivo ZIP. A restauração aplica o conteúdo do arquivo no aparelho.</p>
+        <div class="kr-row" style="gap:8px;justify-content:flex-start;flex-wrap:wrap">
+          <a class="kr-btn" id="krBackupDownload" href="${BASE}/api/backup/export?name=zencode-backup-${backupStamp}.zip&t=${backupToken}" download="zencode-backup-${backupStamp}.zip">Baixar backup</a>
+          <button type="button" class="kr-btn" id="krBackupRestore">Restaurar backup</button>
+          <input type="file" id="krBackupFile" accept=".zip,application/zip" hidden>
+          <a class="kr-btn" id="krDiagDownload" href="${BASE}/api/diagnostics/export?name=zencode-diagnostico-${backupStamp}.json&t=${backupToken}" download="zencode-diagnostico-${backupStamp}.json">Baixar diagnóstico</a>
+        </div>
+        <p class="kr-sub" id="krBackupStatus">O diagnóstico inclui versão, runtime, permissões, plugins e logs recentes, sem senhas ou tokens.</p>
+      </div>`;
     const runtimeCard = window.__zencodeMobile ? `
       <div class="kr-card">
         <div class="kr-row"><h3>Runtime do ZenCode</h3><span class="kr-tag">${esc(runtimeTag)}</span></div>
@@ -2739,6 +2840,7 @@ _ZENCODE_NATIVE_UI_JS = r'''
         ${asar.auto_repatch ? '<p class="kr-sub" style="color:var(--kr-ok)">Re-patch automático aplicado com sucesso após atualização do OpenCode.</p>' : ''}
         <p class="kr-sub">Registry: <span class="kr-mono">${esc(cfg.registry_url || 'https://kore-plugins.vercel.app/api/plugins')}</span></p>
       </div>
+      ${backupCard}
       ${runtimeCard}
       ${updateCard}
       <div class="kr-card">
@@ -2772,6 +2874,7 @@ _ZENCODE_NATIVE_UI_JS = r'''
           state.settings[el.dataset.cfg] = val;
           if (el.dataset.cfg === 'zencode_wordmark') wmStyle.textContent = val ? (WORDMARK_CSS || '') : '';
           if (el.dataset.cfg === 'mobile_fab_visible' || el.dataset.cfg === 'mobile_fab_compact') applyFabPrefs();
+          if (el.dataset.cfg === 'full_access') applyFullAccessBanner();
           if (el.dataset.cfg === 'full_access') {
             if (res && res.android_policy && res.android_policy !== 'ok' && res.android_policy !== 'fora do APK') toast('Configuração salva, mas a política Android não foi aplicada: ' + res.android_policy);
             else toast(val ? 'Modo controle total ativado: o agente executará ações sem pedir aprovação.' : 'Modo controle total desativado: comandos voltam a pedir aprovação.');
@@ -2796,6 +2899,37 @@ _ZENCODE_NATIVE_UI_JS = r'''
     if (upCheck) upCheck.onclick = () => loadUpdateInfo();
     const upInstall = body.querySelector('#krUpdateInstall');
     if (upInstall) upInstall.onclick = () => startApkDownload(ud);
+    const backupFile = body.querySelector('#krBackupFile');
+    const backupRestore = body.querySelector('#krBackupRestore');
+    const backupStatus = body.querySelector('#krBackupStatus');
+    if (backupFile && backupRestore) {
+      backupRestore.onclick = () => backupFile.click();
+      backupFile.onchange = async () => {
+        const file = backupFile.files && backupFile.files[0];
+        if (!file) return;
+        if (!confirm('Restaurar o backup "' + file.name + '"? Configurações, agentes, skills e plugins do arquivo serão aplicados no aparelho.')) {
+          backupFile.value = '';
+          return;
+        }
+        backupRestore.disabled = true;
+        if (backupStatus) backupStatus.textContent = 'Enviando e restaurando backup…';
+        try {
+          const res = await fetch(BASE + '/api/backup/restore?t=' + encodeURIComponent(window.__ZENCODE_TOKEN__ || ''), { method: 'POST', headers: { 'Content-Type': 'application/zip' }, body: file });
+          let data = {};
+          try { data = await res.json(); } catch (e) {}
+          if (!res.ok || data.ok === false) throw new Error(data.error || ('HTTP ' + res.status));
+          if (backupStatus) backupStatus.textContent = (data.message || 'Backup restaurado.') + ' Agentes: ' + Number(data.agents || 0) + ' · Skills: ' + Number(data.skills || 0) + ' · Plugins: ' + Number(data.plugins || 0) + '.';
+          toast('Backup restaurado!');
+          await refresh(false);
+        } catch (e) {
+          if (backupStatus) backupStatus.textContent = 'Falha ao restaurar: ' + e.message;
+          toast('Falha ao restaurar backup: ' + e.message);
+        } finally {
+          backupRestore.disabled = false;
+          backupFile.value = '';
+        }
+      };
+    }
     body.querySelector('#krUninstall').onclick = async () => {
       if (!confirm('Desinstalar o ZenCode e restaurar o OpenCode Desktop original?')) return;
       try { const r = await api('/api/uninstall', { method: 'POST', body: {} }); toast(r.message); } catch (e) { toast(e.message); }

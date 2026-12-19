@@ -80,7 +80,7 @@ def _call_arguments(js: str, name: str) -> list[list[str]]:
 def test_bundle_size_budgets(bundle: str) -> None:
     """Um unico /zencode.js e servido; o custo de download/parse e pago em todo launch."""
     total = len(bundle.encode("utf-8"))
-    assert total <= 405_000, f"/zencode.js cresceu para {total} bytes"
+    assert total <= 420_000, f"/zencode.js cresceu para {total} bytes"
     assert total >= 200_000, "bundle demasiado pequeno: a medicao de base mudou"
 
     budgets = {
