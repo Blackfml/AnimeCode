@@ -54,6 +54,7 @@ from zencode_common import (
     daemon_token,
     ensure_dirs,
     is_port_open,
+    load_settings,
     set_autostart,
     spawn_detached,
 )
@@ -674,8 +675,15 @@ def android_rules_path() -> Path:
     return _project_root() / "assets" / "android" / "zencode-rules.md"
 
 
+_ANDROID_SHELL_ASK_RULE = {"action": "shell", "resource": "*", "effect": "ask"}
+_ANDROID_FULL_ACCESS_RULES = (
+    {"action": "*", "resource": "*", "effect": "allow"},
+    {"action": "artifact_publish", "resource": "*", "effect": "allow"},
+)
+
+
 def ensure_android_policy() -> tuple[bool, str]:
-    """Force shell approval and inject the Android rules for APK sessions."""
+    """Apply the Android permission policy (ask by default, allow-all in full access) and rules."""
     if (os.environ.get("ZENCODE_APP") or "").strip() != "1":
         return False, "fora do APK"
     folder = zencode_platform.opencode_config_dir()
@@ -696,14 +704,14 @@ def ensure_android_policy() -> tuple[bool, str]:
     if not isinstance(rules, list):
         rules = []
         data["permissions"] = rules
-    shell_rule = {"action": "shell", "resource": "*", "effect": "ask"}
-    if not rules or not (
-        isinstance(rules[-1], dict)
-        and rules[-1].get("action") == "shell"
-        and rules[-1].get("resource") == "*"
-        and rules[-1].get("effect") == "ask"
-    ):
-        rules.append(shell_rule)
+    full_access = bool(load_settings().get("full_access"))
+    managed_rules = (_ANDROID_SHELL_ASK_RULE, *_ANDROID_FULL_ACCESS_RULES)
+    while rules and isinstance(rules[-1], dict) and any(rules[-1] == rule for rule in managed_rules):
+        rules.pop()
+    if full_access:
+        rules.extend(dict(rule) for rule in _ANDROID_FULL_ACCESS_RULES)
+    else:
+        rules.append(dict(_ANDROID_SHELL_ASK_RULE))
     instructions = data.get("instructions")
     if not isinstance(instructions, list):
         instructions = []

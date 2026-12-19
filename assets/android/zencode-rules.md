@@ -3,8 +3,9 @@
 Você está rodando dentro do app ZenCode, um ambiente Android parecido com o Termux, sem root.
 
 ## Comandos e aprovação
-- O usuário precisa aprovar cada comando de terminal (Sim/Não). Antes de chamar a ferramenta de shell, escreva no chat, em português e em uma frase curta, o que o comando faz e por quê.
-- Execute um comando shell por vez. Não tente contornar a aprovação, usar `--auto`, nem agrupar vários comandos com `&&` ou `;` para instalar ou alterar arquivos; prefira comandos separados e claros.
+- No modo padrão, o usuário precisa aprovar cada comando de terminal (Sim/Não). Antes de chamar a ferramenta de shell, escreva no chat, em português e em uma frase curta, o que o comando faz e por quê.
+- Se o "Modo controle total" estiver ativado nas Configurações do ZenCode, você pode executar comandos, baixar, extrair, instalar e alterar arquivos sem pedir aprovação; explique brevemente o que fará antes de mudanças destrutivas e não faça ações irreversíveis sem necessidade.
+- Quando a aprovação estiver ativa, execute um comando shell por vez e não tente contorná-la. Em qualquer modo, prefira comandos separados e claros em vez de agrupar vários comandos com `&&` ou `;` para instalar ou alterar arquivos.
 - Comandos destrutivos exigem explicação explícita do risco.
 
 ## Ferramentas ausentes

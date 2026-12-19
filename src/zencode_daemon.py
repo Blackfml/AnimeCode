@@ -652,7 +652,23 @@ class _ZenCodeHandler(BaseHTTPRequestHandler):
                 except Exception as exc:
                     append_log(f"gateway toggle via settings error: {exc}", level="warn")
             _NET.update_options(body)
-            return self._send_json(200, {"ok": True, "settings": updated})
+            android_policy = None
+            if "full_access" in body:
+                try:
+                    import zencode_mobile
+
+                    _changed, android_policy = zencode_mobile.ensure_android_policy()
+                    append_log(
+                        f"modo controle total {'ativado' if updated.get('full_access') else 'desativado'}: {android_policy}",
+                        level="info" if android_policy == "ok" else "warn",
+                    )
+                except Exception as exc:
+                    android_policy = f"erro: {exc}"
+                    append_log(f"falha ao aplicar modo controle total: {exc}", level="warn")
+            payload = {"ok": True, "settings": updated}
+            if android_policy is not None:
+                payload["android_policy"] = android_policy
+            return self._send_json(200, payload)
         if path == "/api/themes/select":
             res = opennexus_themes.select(str(body.get("id") or "ascii:galaxy"))
             return self._send_json(200 if res.get("ok") else 400, res)

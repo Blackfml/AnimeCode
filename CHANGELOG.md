@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.49 — Modo controle total
+
+- Nova opção **Modo controle total** nas Configurações do app: quando ativada, o agente pode executar comandos, instalar pacotes, baixar, extrair e alterar arquivos sem pedir autorização a cada ação.
+- A política Android passa a usar regras `allow` para todas as ferramentas (incluindo publicação de artefatos) no controle total e volta à aprovação de shell no modo padrão.
+- A opção é aplicada na hora ao alternar o interruptor, com confirmação antes de ativar e aviso sobre os riscos; instruções do Android atualizadas para refletir os dois modos.
+- Versão atualizada para 1.0.49 (versionCode 50) e runtime interno para 44.
+
 ## 1.0.48 — Abertura animada e inicialização mais rápida
 
 - Nova animação de abertura nativa: logo do ZenCode com entrada suave, brilho pulsante, anéis orbitando em ciano e roxo, texto da marca e barra de carregamento animada.

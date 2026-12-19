@@ -2729,6 +2729,9 @@ _ZENCODE_NATIVE_UI_JS = r'''
         <div class="kr-row"><span>Mostrar wordmark do ZenCode na tela inicial</span><input class="kr-switch" type="checkbox" data-cfg="zencode_wordmark" ${cfg.zencode_wordmark !== false ? 'checked' : ''}></div>
         <div class="kr-row"><span>Mostrar botão flutuante do ZenCode</span><input class="kr-switch" type="checkbox" data-cfg="mobile_fab_visible" ${cfg.mobile_fab_visible !== false ? 'checked' : ''}></div>
         <div class="kr-row"><span>Botão flutuante compacto (só ícone)</span><input class="kr-switch" type="checkbox" data-cfg="mobile_fab_compact" ${cfg.mobile_fab_compact === true ? 'checked' : ''}></div>
+        ${window.__zencodeMobile ? `
+        <div class="kr-row"><span>Modo controle total (executar sem pedir aprovação)</span><input class="kr-switch" type="checkbox" data-cfg="full_access" ${cfg.full_access === true ? 'checked' : ''}></div>
+        <p class="kr-sub" style="color:var(--kr-warn)">Com o controle total ativado, o agente pode executar comandos, instalar pacotes, baixar, extrair e alterar arquivos sem confirmação a cada ação. Use apenas quando confiar nas instruções e no modelo; o Android ainda pode pedir confirmação para instalar apps ou acessar a memória.</p>` : ''}
         <p class="kr-sub">Integração app.asar: ${asar.patched ? 'Ativa ✓' : 'Pendente'} · Backup original: ${asar.backup_exists ? 'Salvo ✓' : '—'}${asar.opencode_version ? ' · OpenCode ' + esc(asar.opencode_version) : ''}</p>
         ${asar.legacy_patch ? '<p class="kr-sub" style="color:var(--kr-warn)">Limpeza pendente: bloco legado (opennexus-extras) detectado no app.asar. Feche o OpenCode e rode o ZenCode para limpar.</p>' : ''}
         ${asar.integrity_locked ? '<p class="kr-sub" style="color:var(--kr-warn)">Esta build do OpenCode exige integridade assinada do app.asar (Electron fuse ativo); a injeção automática foi bloqueada para manter o binário íntegro.</p>' : ''}
@@ -2759,13 +2762,22 @@ _ZENCODE_NATIVE_UI_JS = r'''
     body.querySelectorAll('[data-cfg]').forEach(el => {
       el.onchange = async () => {
         const val = el.type === 'checkbox' ? el.checked : el.value;
+        if (el.dataset.cfg === 'full_access' && val && !confirm('Ativar o Modo controle total? O agente poderá executar comandos, instalar pacotes, baixar, extrair e alterar arquivos sem pedir autorização a cada ação.')) {
+          el.checked = false;
+          return;
+        }
         try {
-          await api('/api/settings', { method: 'POST', body: { [el.dataset.cfg]: val } });
+          const res = await api('/api/settings', { method: 'POST', body: { [el.dataset.cfg]: val } });
           if (!state.settings) state.settings = {};
           state.settings[el.dataset.cfg] = val;
           if (el.dataset.cfg === 'zencode_wordmark') wmStyle.textContent = val ? (WORDMARK_CSS || '') : '';
           if (el.dataset.cfg === 'mobile_fab_visible' || el.dataset.cfg === 'mobile_fab_compact') applyFabPrefs();
-          toast('Configuração salva.');
+          if (el.dataset.cfg === 'full_access') {
+            if (res && res.android_policy && res.android_policy !== 'ok' && res.android_policy !== 'fora do APK') toast('Configuração salva, mas a política Android não foi aplicada: ' + res.android_policy);
+            else toast(val ? 'Modo controle total ativado: o agente executará ações sem pedir aprovação.' : 'Modo controle total desativado: comandos voltam a pedir aprovação.');
+          } else {
+            toast('Configuração salva.');
+          }
         } catch (e) {
           if (el.type === 'checkbox') el.checked = !val;
           toast(e.message);

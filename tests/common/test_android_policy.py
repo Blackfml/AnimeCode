@@ -7,6 +7,7 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
 
+import zencode_common
 import zencode_mobile
 
 
@@ -19,6 +20,7 @@ def test_ensure_android_policy_forces_shell_ask_and_rules(tmp_path: Path, monkey
         "permission": {"shell": "allow"},
         "permissions": [{"action": "edit", "resource": "*", "effect": "allow"}],
     }), encoding="utf-8")
+    monkeypatch.setattr(zencode_common, "SETTINGS_FILE", tmp_path / "settings.json")
     monkeypatch.setenv("ZENCODE_APP", "1")
     monkeypatch.setenv("ZENCODE_OPENCODE_CONFIG_DIR", str(cfg_dir))
 
@@ -40,10 +42,47 @@ def test_ensure_android_policy_forces_shell_ask_and_rules(tmp_path: Path, monkey
     assert cfg.read_text(encoding="utf-8") == text
 
 
+def test_ensure_android_policy_full_access_toggles_allow_all(tmp_path: Path, monkeypatch) -> None:
+    cfg_dir = tmp_path / "config"
+    cfg_dir.mkdir()
+    cfg = cfg_dir / "opencode.json"
+    cfg.write_text(json.dumps({
+        "permissions": [{"action": "edit", "resource": "*", "effect": "ask"}],
+    }), encoding="utf-8")
+    settings = tmp_path / "settings.json"
+    monkeypatch.setattr(zencode_common, "SETTINGS_FILE", settings)
+    monkeypatch.setenv("ZENCODE_APP", "1")
+    monkeypatch.setenv("ZENCODE_OPENCODE_CONFIG_DIR", str(cfg_dir))
+
+    assert zencode_mobile.ensure_android_policy()[0] is True
+    assert json.loads(cfg.read_text(encoding="utf-8"))["permissions"][-1] == {
+        "action": "shell", "resource": "*", "effect": "ask"
+    }
+
+    zencode_common.save_settings({"full_access": True})
+    changed, detail = zencode_mobile.ensure_android_policy()
+    assert changed is True and detail == "ok"
+    rules = json.loads(cfg.read_text(encoding="utf-8"))["permissions"]
+    assert rules[-2:] == [
+        {"action": "*", "resource": "*", "effect": "allow"},
+        {"action": "artifact_publish", "resource": "*", "effect": "allow"},
+    ]
+    assert {"action": "shell", "resource": "*", "effect": "ask"} not in rules
+    assert zencode_mobile.ensure_android_policy() == (False, "ok")
+
+    zencode_common.save_settings({"full_access": False})
+    changed, detail = zencode_mobile.ensure_android_policy()
+    assert changed is True and detail == "ok"
+    rules = json.loads(cfg.read_text(encoding="utf-8"))["permissions"]
+    assert rules[-1] == {"action": "shell", "resource": "*", "effect": "ask"}
+    assert all(rule.get("effect") != "allow" or rule.get("action") == "edit" for rule in rules)
+
+
 def test_ensure_android_policy_skips_jsonc_and_invalid(tmp_path: Path, monkeypatch) -> None:
     cfg_dir = tmp_path / "config"
     cfg_dir.mkdir()
     (cfg_dir / "opencode.jsonc").write_text("{}", encoding="utf-8")
+    monkeypatch.setattr(zencode_common, "SETTINGS_FILE", tmp_path / "settings.json")
     monkeypatch.setenv("ZENCODE_APP", "1")
     monkeypatch.setenv("ZENCODE_OPENCODE_CONFIG_DIR", str(cfg_dir))
     changed, detail = zencode_mobile.ensure_android_policy()
@@ -61,6 +100,7 @@ def test_ensure_android_policy_skips_jsonc_and_invalid(tmp_path: Path, monkeypat
 def test_ensure_android_policy_requires_app_env(tmp_path: Path, monkeypatch) -> None:
     cfg_dir = tmp_path / "config"
     cfg_dir.mkdir()
+    monkeypatch.setattr(zencode_common, "SETTINGS_FILE", tmp_path / "settings.json")
     monkeypatch.delenv("ZENCODE_APP", raising=False)
     monkeypatch.setenv("ZENCODE_OPENCODE_CONFIG_DIR", str(cfg_dir))
     changed, _detail = zencode_mobile.ensure_android_policy()
@@ -87,8 +127,8 @@ def test_permission_localizer_is_only_active_in_mobile_loader() -> None:
 def test_apk_manifest_and_build_config_have_storage_permissions() -> None:
     root = Path(__file__).resolve().parents[2]
     manifest = (root / "packaging/android/AndroidManifest.xml").read_text(encoding="utf-8")
-    assert 'android:versionCode="49"' in manifest
-    assert 'android:versionName="1.0.48"' in manifest
+    assert 'android:versionCode="50"' in manifest
+    assert 'android:versionName="1.0.49"' in manifest
     assert "android.permission.MANAGE_EXTERNAL_STORAGE" in manifest
     assert "android.permission.REQUEST_INSTALL_PACKAGES" in manifest
     assert 'android:maxSdkVersion="32"' in manifest
@@ -96,8 +136,8 @@ def test_apk_manifest_and_build_config_have_storage_permissions() -> None:
     assert 'android:requestLegacyExternalStorage="true"' in manifest
 
     build = (root / "packaging/android/build_apk.py").read_text(encoding="utf-8")
-    assert "VERSION_CODE = 49" in build
-    assert "VERSION_NAME = \"1.0.48\"" in build
+    assert "VERSION_CODE = 50" in build
+    assert "VERSION_NAME = \"1.0.49\"" in build
     assert "OPENCODE_EXCLUDE_FILES" in build
     for name in (
         "libopentui-2m1sz0ec.so",
@@ -115,7 +155,7 @@ def test_apk_manifest_and_build_config_have_storage_permissions() -> None:
     assert '"action": "shell"' in build
 
     jars = (root / "packaging/android/src/com/kore/mobile/RuntimeManager.java").read_text(encoding="utf-8")
-    assert 'RUNTIME_VERSION = "43"' in jars
+    assert 'RUNTIME_VERSION = "44"' in jars
     assert 'env.put("PREFIX"' in jars
     assert 'env.put("EXTERNAL_STORAGE", "/storage/emulated/0")' in jars
     assert "ensureStorageLinks" in jars
@@ -209,3 +249,13 @@ def test_android_animated_splash_replaces_startup_text() -> None:
     assert "zencode_bg" in styles
     styles31 = (root / "packaging/android/res/values-v31/styles.xml").read_text(encoding="utf-8")
     assert "windowSplashScreenBackground" in styles31
+
+
+def test_settings_ui_exposes_full_access_toggle_with_confirmation() -> None:
+    root = Path(__file__).resolve().parents[2]
+    ui = (root / "src/zencode_ui_js.py").read_text(encoding="utf-8")
+    assert 'data-cfg="full_access"' in ui
+    assert "Modo controle total" in ui
+    assert "O agente poderá executar comandos" in ui
+    rules = (root / "assets/android/zencode-rules.md").read_text(encoding="utf-8")
+    assert "Modo controle total" in rules

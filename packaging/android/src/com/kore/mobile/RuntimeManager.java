@@ -25,7 +25,7 @@ public final class RuntimeManager {
     public static final int OPENCODE_PORT = 42989;
     public static final int DAEMON_PORT = 42990;
     public static final int GATEWAY_PORT = 4299;
-    private static final String RUNTIME_VERSION = "43";
+    private static final String RUNTIME_VERSION = "44";
     private static final String DEFAULT_MODEL = "opencode/deepseek-v4.1-flash-free";
     private static final String TERMUX_PREFIX = "/data/data/com.termux/files/usr";
 

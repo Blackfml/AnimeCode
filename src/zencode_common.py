@@ -26,7 +26,7 @@ from zencode_platform import (
 )
 
 APP_NAME = "ZenCode"
-VERSION = "1.0.48"
+VERSION = "1.0.49"
 
 
 def brand_name() -> str:
@@ -78,6 +78,7 @@ DEFAULT_SETTINGS: dict[str, Any] = {
     "zencode_wordmark": True,
     "mobile_fab_visible": True,
     "mobile_fab_compact": False,
+    "full_access": False,
     "registry_url": REGISTRY_URLS[0],
     "gateway_enabled": True,
     "gateway_bridge_enabled": True,
