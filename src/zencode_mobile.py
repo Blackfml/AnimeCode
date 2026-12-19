@@ -779,6 +779,8 @@ def augment_csp(csp: str, daemon_origin: str) -> str:
         name = tokens[0].lower()
         if name in _CSP_DAEMON_DIRECTIVES:
             seen.add(name)
+            if name == "script-src" and "'unsafe-eval'" not in tokens[1:]:
+                tokens.append("'unsafe-eval'")
             if daemon_origin not in tokens[1:]:
                 tokens.append(daemon_origin)
         elif name == "frame-src":
@@ -793,7 +795,8 @@ def augment_csp(csp: str, daemon_origin: str) -> str:
         out.append(tokens)
     for name in _CSP_DAEMON_DIRECTIVES:
         if name not in seen:
-            out.append([name, "'self'", daemon_origin])
+            extra = ["'unsafe-eval'"] if name == "script-src" else []
+            out.append([name, "'self'", *extra, daemon_origin])
     if "frame-src" not in seen:
         out.append(["frame-src", *_CSP_FRAME_SOURCES])
     if not seen_ancestors:

@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.46 — CSP libera plugins no Android
+
+- Permitido `'unsafe-eval'` no `script-src` da CSP do OpenCode no Android, corrigindo o erro que bloqueava `new Function` e impedia os plugins (como o AstralHub Bridge) de carregar.
+- Testes de CSP atualizados e novos casos para CSP sem `script-src` e sem duplicação de `'unsafe-eval'`.
+- Versão atualizada para 1.0.46 (versionCode 47) e runtime interno para 42.
+
 ## 1.0.45 — Plugins funcionando no Android
 
 - Adicionada a API completa de painéis (`registerPanel`, `unregisterPanel`, `openHub` e `reload`) ao SDK do ZenCode, com aba **Plugins instalados** para abrir os painéis diretamente no app.

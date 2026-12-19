@@ -241,7 +241,25 @@ def test_augment_csp_allows_same_origin_frames() -> None:
     parts = {part.split()[0]: part.split()[1:] for part in out.split("; ")}
     assert parts["frame-src"] == ["'self'", "blob:"]
     assert parts["frame-ancestors"] == ["'self'"]
-    assert parts["script-src"] == ["'self'", "'sha256-abc'", "http://127.0.0.1:41990"]
+    assert parts["script-src"] == [
+        "'self'",
+        "'sha256-abc'",
+        "'unsafe-eval'",
+        "http://127.0.0.1:41990",
+    ]
+
+
+def test_augment_csp_adds_unsafe_eval_when_script_src_is_missing() -> None:
+    out = km.augment_csp("default-src 'self'", "http://127.0.0.1:41990")
+    parts = {part.split()[0]: part.split()[1:] for part in out.split("; ")}
+    assert parts["script-src"] == ["'self'", "'unsafe-eval'", "http://127.0.0.1:41990"]
+
+
+def test_augment_csp_does_not_duplicate_unsafe_eval() -> None:
+    csp = "default-src 'self'; script-src 'self' 'unsafe-eval'"
+    out = km.augment_csp(csp, "http://127.0.0.1:41990")
+    script = next(d for d in out.split("; ") if d.startswith("script-src"))
+    assert script.count("'unsafe-eval'") == 1
 
 
 def test_inject_mobile_html_rewrites_title_manifest_and_loader() -> None:
