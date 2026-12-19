@@ -8,6 +8,7 @@ import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.BitmapFactory;
+import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
 import android.os.IBinder;
@@ -25,7 +26,7 @@ public class ZenCodeService extends Service {
     private static final int NOTIFICATION_ID = 4101;
     private static final String TAG = "ZenCodeService";
 
-    private static volatile String status = "Iniciando ZenCode...";
+    private static volatile String status = "Abrindo o ZenCode…";
 
     private final Object processLock = new Object();
     private volatile Process process;
@@ -164,7 +165,7 @@ public class ZenCodeService extends Service {
                 if (stopping) {
                     break;
                 }
-                setStatus("Iniciando OpenCode e ZenCode...");
+                setStatus("Iniciando o ambiente…");
                 ProcessBuilder builder = new ProcessBuilder(RuntimeManager.buildArgv(this));
                 builder.directory(RuntimeManager.zencodeDir(this));
                 builder.redirectErrorStream(true);
@@ -174,7 +175,7 @@ public class ZenCodeService extends Service {
                     process = started;
                 }
                 startLogDrain(started);
-                setStatus("ZenCode em execução");
+                setStatus("ZenCode pronto");
                 int code = started.waitFor();
                 synchronized (processLock) {
                     if (process == started) {
@@ -185,7 +186,7 @@ public class ZenCodeService extends Service {
                     break;
                 }
                 Log.w(TAG, "Backend encerrou com código " + code);
-                setStatus("ZenCode encerrou (código " + code + "); reiniciando...");
+                setStatus("Reconectando o ZenCode…");
                 Thread.sleep(2000L);
             } catch (Throwable exc) {
                 if (stopping) {
@@ -321,6 +322,7 @@ public class ZenCodeService extends Service {
                 .setContentText(text)
                 .setSmallIcon(R.drawable.ic_stat_zencode)
                 .setLargeIcon(BitmapFactory.decodeResource(getResources(), R.drawable.ic_launcher_zencode))
+                .setColor(Color.rgb(91, 231, 242))
                 .setOngoing(true)
                 .setContentIntent(contentIntent)
                 .addAction(android.R.drawable.ic_menu_close_clear_cancel, "Parar", stopPending);

@@ -24,6 +24,7 @@ import android.provider.MediaStore;
 import android.provider.Settings;
 import android.util.Base64;
 import android.util.Log;
+import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
@@ -40,7 +41,6 @@ import android.webkit.WebViewClient;
 import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
-import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
 import java.io.File;
@@ -61,13 +61,13 @@ public class MainActivity extends Activity {
     private static final int STORAGE_PERMISSION_REQUEST = 1002;
     private static final long STARTUP_HINT_DELAY_MS = 45000L;
     private static final long PAGE_LOAD_TIMEOUT_MS = 15000L;
-    private static final long PROXY_RECHECK_DELAY_MS = 500L;
+    private static final long PROXY_RECHECK_DELAY_MS = 300L;
     private static final String TAG = "ZenCode";
 
     private WebView webView;
-    private LinearLayout overlay;
+    private FrameLayout overlay;
+    private SplashView splashView;
     private TextView statusView;
-    private ProgressBar progressBar;
     private Button retryButton;
     private Button diagButton;
     private ValueCallback<Uri[]> filePathCallback;
@@ -105,6 +105,7 @@ public class MainActivity extends Activity {
     private Uri pendingInstallUri = null;
     private boolean pendingInstallAsked = false;
     private BroadcastReceiver updateReceiver = null;
+    private String overlayMessage = "";
 
     private final Runnable loadWatchdog = new Runnable() {
         @Override
@@ -130,7 +131,7 @@ public class MainActivity extends Activity {
             if (loadingPage) {
                 setOverlay(connectingText());
                 handler.removeCallbacks(pollRunnable);
-                handler.postDelayed(pollRunnable, 500L);
+                handler.postDelayed(pollRunnable, 250L);
                 return;
             }
             if (pollStartedAt == 0L) {
@@ -143,9 +144,9 @@ public class MainActivity extends Activity {
                     tokenSeenAt = now;
                     diag("access token ready (len=" + token.length() + ")");
                 }
-                if (now - tokenSeenAt < 600L) {
+                if (now - tokenSeenAt < 250L) {
                     setOverlay(connectingText());
-                    handler.postDelayed(this, 250L);
+                    handler.postDelayed(this, 100L);
                     return;
                 }
                 if (!proxyReady) {
@@ -184,7 +185,7 @@ public class MainActivity extends Activity {
                             }
                         }, "zencode-proxy-check").start();
                     } else {
-                        handler.postDelayed(this, 300L);
+                        handler.postDelayed(this, 150L);
                     }
                     return;
                 }
@@ -204,13 +205,20 @@ public class MainActivity extends Activity {
                 return;
             }
             String status = ZenCodeService.getStatus();
-            setOverlay(status != null ? status : "Iniciando ZenCode...");
+            String visibleStatus = "";
+            if (status != null && (status.startsWith("Preparando")
+                    || status.startsWith("Ajustando") || status.startsWith("Extraindo")
+                    || status.startsWith("Erro") || status.contains("encerrou")
+                    || status.contains("Falha"))) {
+                visibleStatus = status;
+            }
+            setOverlay(visibleStatus);
             if (System.currentTimeMillis() - pollStartedAt > STARTUP_HINT_DELAY_MS) {
                 retryButton.setVisibility(View.VISIBLE);
                 diagButton.setVisibility(View.VISIBLE);
                 setOverlay("ZenCode ainda está iniciando. Aguarde ou tente novamente.");
             }
-            handler.postDelayed(this, 500L);
+            handler.postDelayed(this, 250L);
         }
     };
 
@@ -219,6 +227,7 @@ public class MainActivity extends Activity {
         super.onCreate(savedInstanceState);
         try {
             diag("MainActivity.onCreate");
+            startZenCodeService();
             buildUi(savedInstanceState);
             registerUpdateReceiver();
             storageGrantedAtStart = hasStorageAccess();
@@ -261,24 +270,27 @@ public class MainActivity extends Activity {
         root.addView(webView, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
-        overlay = new LinearLayout(this);
-        overlay.setOrientation(LinearLayout.VERTICAL);
-        overlay.setGravity(android.view.Gravity.CENTER);
-        overlay.setPadding(48, 48, 48, 48);
+        overlay = new FrameLayout(this);
         overlay.setBackgroundColor(Color.rgb(15, 17, 21));
 
-        progressBar = new ProgressBar(this);
-        overlay.addView(progressBar, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        splashView = new SplashView(this);
+        overlay.addView(splashView, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
         statusView = new TextView(this);
-        statusView.setTextColor(Color.rgb(235, 238, 245));
-        statusView.setTextSize(16f);
-        statusView.setGravity(android.view.Gravity.CENTER);
-        statusView.setPadding(0, 28, 0, 20);
-        statusView.setText("Iniciando ZenCode...");
-        overlay.addView(statusView, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        statusView.setTextColor(Color.rgb(152, 162, 179));
+        statusView.setTextSize(13f);
+        statusView.setGravity(Gravity.CENTER);
+        statusView.setVisibility(View.GONE);
+        FrameLayout.LayoutParams statusParams = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        statusParams.gravity = Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL;
+        statusParams.setMargins(40, 0, 40, 110);
+        overlay.addView(statusView, statusParams);
+
+        LinearLayout buttonBar = new LinearLayout(this);
+        buttonBar.setOrientation(LinearLayout.HORIZONTAL);
+        buttonBar.setGravity(Gravity.CENTER);
 
         retryButton = new Button(this);
         retryButton.setText("Tentar novamente");
@@ -289,7 +301,7 @@ public class MainActivity extends Activity {
                 retry();
             }
         });
-        overlay.addView(retryButton, new LinearLayout.LayoutParams(
+        buttonBar.addView(retryButton, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         diagButton = new Button(this);
@@ -301,14 +313,19 @@ public class MainActivity extends Activity {
                 saveDiagnostics();
             }
         });
-        overlay.addView(diagButton, new LinearLayout.LayoutParams(
+        buttonBar.addView(diagButton, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        FrameLayout.LayoutParams buttonParams = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        buttonParams.gravity = Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL;
+        buttonParams.setMargins(24, 0, 24, 42);
+        overlay.addView(buttonBar, buttonParams);
 
         root.addView(overlay, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         setContentView(root);
 
-        startZenCodeService();
         handler.post(pollRunnable);
     }
 
@@ -447,10 +464,21 @@ public class MainActivity extends Activity {
                         retryButton.setVisibility(View.GONE);
                         diagButton.setVisibility(View.GONE);
                         webView.setVisibility(View.VISIBLE);
-                        overlay.setVisibility(View.GONE);
+                        webView.setAlpha(0f);
+                        webView.animate().alpha(1f).setDuration(260L).start();
+                        overlay.animate().alpha(0f).setDuration(320L).withEndAction(new Runnable() {
+                            @Override
+                            public void run() {
+                                if (!alive || !pageShown) {
+                                    return;
+                                }
+                                overlay.setVisibility(View.GONE);
+                                overlay.setAlpha(1f);
+                            }
+                        }).start();
                         diag("page shown attempt=" + attempt);
                     }
-                }, 500L);
+                }, 150L);
             }
 
             @Override
@@ -505,12 +533,9 @@ public class MainActivity extends Activity {
 
     private String connectingText() {
         if (consecutiveFailures >= 2 && lastError != null && !lastError.isEmpty()) {
-            return "Conectando ao ZenCode... (" + lastError + ")";
+            return "Falha ao conectar: " + lastError + ". Tentando novamente…";
         }
-        if (tokenSeenAt > 0L && !opencodeReady) {
-            return "Iniciando o OpenCode...";
-        }
-        return "Conectando ao ZenCode...";
+        return "";
     }
 
     private void startZenCodeService() {
@@ -523,7 +548,18 @@ public class MainActivity extends Activity {
     }
 
     private void setOverlay(String message) {
-        statusView.setText(message);
+        String text = message == null ? "" : message.trim();
+        if (text.equals(overlayMessage)) {
+            return;
+        }
+        overlayMessage = text;
+        if (text.isEmpty()) {
+            statusView.setText("");
+            statusView.setVisibility(View.GONE);
+            return;
+        }
+        statusView.setText(text);
+        statusView.setVisibility(View.VISIBLE);
     }
 
     private void resetPoll(String message) {
@@ -535,9 +571,13 @@ public class MainActivity extends Activity {
         pollStartedAt = System.currentTimeMillis();
         tokenSeenAt = 0L;
         setOverlay(message);
+        overlay.animate().cancel();
+        webView.animate().cancel();
         webView.setVisibility(View.INVISIBLE);
+        webView.setAlpha(1f);
         overlay.setVisibility(View.VISIBLE);
-        handler.postDelayed(pollRunnable, 500L);
+        overlay.setAlpha(1f);
+        handler.postDelayed(pollRunnable, 250L);
     }
 
     private void retry() {
@@ -555,7 +595,7 @@ public class MainActivity extends Activity {
         lastError = "";
         lastLoadedUrl = "";
         startZenCodeService();
-        resetPoll("Iniciando ZenCode...");
+        resetPoll("");
     }
 
     private void diag(String message) {

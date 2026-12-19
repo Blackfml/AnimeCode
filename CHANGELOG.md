@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.0.48 — Abertura animada e inicialização mais rápida
+
+- Nova animação de abertura nativa: logo do ZenCode com entrada suave, brilho pulsante, anéis orbitando em ciano e roxo, texto da marca e barra de carregamento animada.
+- Removidas as mensagens “Iniciando o OpenCode…” e “Conectando ao ZenCode…” durante a abertura; textos ficam só para primeira preparação, erros e aviso de demora.
+- Transição suave do splash para a interface, com fade de saída e entrada do WebView.
+- Splash do Android 12+ e tema inicial com o mesmo fundo escuro do app, evitando clarões na abertura.
+- Inicialização adiantada: o serviço do ZenCode começa antes da montagem da interface e as verificações de token, proxy e carregamento ficaram mais rápidas, com intervalo menor após a página carregar.
+- Status da tela e da notificação só são atualizados quando mudam, reduzindo redesenhos; textos da notificação ficaram mais claros (“Abrindo o ZenCode…”, “ZenCode pronto”).
+- Animação pausa quando não está visível e reutiliza gradientes para consumir menos bateria e evitar alocações por quadro.
+- Versão atualizada para 1.0.48 (versionCode 49); runtime interno permanece 43.
+
 ## 1.0.47 — Plugins nativos do OpenCode no Android
 
 - A Loja do ZenCode agora instala plugins nativos do OpenCode no formato atual (`@opencode/plugin` / `Plugin.define`), como o Dark Moon, colocando-os na pasta de plugins do OpenCode em vez de recusar o repositório.

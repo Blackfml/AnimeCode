@@ -87,8 +87,8 @@ def test_permission_localizer_is_only_active_in_mobile_loader() -> None:
 def test_apk_manifest_and_build_config_have_storage_permissions() -> None:
     root = Path(__file__).resolve().parents[2]
     manifest = (root / "packaging/android/AndroidManifest.xml").read_text(encoding="utf-8")
-    assert 'android:versionCode="48"' in manifest
-    assert 'android:versionName="1.0.47"' in manifest
+    assert 'android:versionCode="49"' in manifest
+    assert 'android:versionName="1.0.48"' in manifest
     assert "android.permission.MANAGE_EXTERNAL_STORAGE" in manifest
     assert "android.permission.REQUEST_INSTALL_PACKAGES" in manifest
     assert 'android:maxSdkVersion="32"' in manifest
@@ -96,8 +96,8 @@ def test_apk_manifest_and_build_config_have_storage_permissions() -> None:
     assert 'android:requestLegacyExternalStorage="true"' in manifest
 
     build = (root / "packaging/android/build_apk.py").read_text(encoding="utf-8")
-    assert "VERSION_CODE = 48" in build
-    assert "VERSION_NAME = \"1.0.47\"" in build
+    assert "VERSION_CODE = 49" in build
+    assert "VERSION_NAME = \"1.0.48\"" in build
     assert "OPENCODE_EXCLUDE_FILES" in build
     for name in (
         "libopentui-2m1sz0ec.so",
@@ -190,3 +190,22 @@ def test_restore_original_limit_behavior_repairs_stale_v1_false(tmp_path: Path, 
     assert data["new_chat_on_limit"] is True
     assert data["zencode_original_limit_v2"] is True
     assert data["auto_tor"] is True
+
+def test_android_animated_splash_replaces_startup_text() -> None:
+    root = Path(__file__).resolve().parents[2]
+    splash = (root / "packaging/android/src/com/kore/mobile/SplashView.java").read_text(encoding="utf-8")
+    for needle in ("ValueAnimator", "RadialGradient", "LinearGradient", "ic_launcher_fg", "ZenCode", "drawArc"):
+        assert needle in splash, needle
+    activity = (root / "packaging/android/src/com/kore/mobile/MainActivity.java").read_text(encoding="utf-8")
+    assert "new SplashView(this)" in activity
+    assert "overlay.animate().alpha(0f)" in activity
+    assert "webView.animate().alpha(1f)" in activity
+    assert "Iniciando o OpenCode..." not in activity
+    assert "Conectando ao ZenCode..." not in activity
+    assert "Iniciando ZenCode..." not in activity
+    manifest = (root / "packaging/android/AndroidManifest.xml").read_text(encoding="utf-8")
+    assert 'android:theme="@style/ZenCodeTheme"' in manifest
+    styles = (root / "packaging/android/res/values/styles.xml").read_text(encoding="utf-8")
+    assert "zencode_bg" in styles
+    styles31 = (root / "packaging/android/res/values-v31/styles.xml").read_text(encoding="utf-8")
+    assert "windowSplashScreenBackground" in styles31

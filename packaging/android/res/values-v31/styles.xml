@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="ZenCodeTheme" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/zencode_bg</item>
+        <item name="android:colorBackground">@color/zencode_bg</item>
+        <item name="android:statusBarColor">@color/zencode_bg</item>
+        <item name="android:navigationBarColor">@color/zencode_bg</item>
+        <item name="android:windowSplashScreenBackground">@color/zencode_bg</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_fg</item>
+    </style>
+</resources>
