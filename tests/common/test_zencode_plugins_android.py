@@ -100,10 +100,69 @@ def test_install_rejects_native_opencode_plugin(tmp_path: Path, monkeypatch: pyt
             "plugin/tool.ts": "export const x = 1",
         },
     )
-    with pytest.raises(ValueError, match="interface"):
+    with pytest.raises(ValueError, match="compatível"):
         _install(tmp_path, monkeypatch, payload, "https://github.com/test/dns-fast")
     assert not (tmp_path / "dns-fast").exists()
     assert "dns-fast" not in zencode_plugins._load_installed()
+
+
+def test_install_native_opencode_v2_plugin_dark_moon(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    plugins_dir = tmp_path / "plugins"
+    config_dir = tmp_path / "opencode-config"
+    monkeypatch.setattr(zencode_plugins, "PLUGINS_DIR", plugins_dir)
+    monkeypatch.setattr(zencode_plugins.zencode_platform, "opencode_config_dir", lambda: config_dir)
+    payload = _make_zip(
+        None,
+        {},
+        {
+            "plugin/dark-moon/index.js": (
+                'import { Plugin } from "@opencode/plugin"\n'
+                'export default Plugin.define({ id: "dark-moon", async setup(ctx) {} })\n'
+            ),
+            "skills/dark-moon/SKILL.md": "---\nname: dark-moon\ndescription: Dark Moon\n---\n",
+            "server.py": "print('server')\n",
+        },
+    )
+    orig_urlopen = urllib.request.urlopen
+    monkeypatch.setattr(urllib.request, "urlopen", lambda req, timeout=25: _FakeResp(payload))
+    res = zencode_plugins.install_from_repo("https://github.com/piortdevofc/Dark-Moon", "main", {"id": "dark-moon", "name": "Dark Moon"})
+    assert res["ok"] is True
+    assert res["native"] is True
+    assert res["plugin"]["native"] is True
+    assert res["plugin"]["enabled"] is True
+    assert (config_dir / "plugin" / "dark-moon" / "index.js").is_file()
+    assert (config_dir / "skills" / "dark-moon" / "SKILL.md").is_file()
+    assert (plugins_dir / "dark-moon" / "server.py").is_file()
+
+    bundle = zencode_plugins.active_bundle()
+    assert bundle["scripts"] == []
+    item = next(p for p in bundle["plugins"] if p["id"] == "dark-moon")
+    assert item["native"] is True
+    assert item["compatible"] is True
+    assert item["name"] == "Dark Moon"
+
+    monkeypatch.setattr(zencode_plugins, "fetch_registry", lambda force=False: {
+        "ok": True, "source": "test", "schema": 1,
+        "plugins": [{"id": "dark-moon", "name": "Dark Moon", "repo": "https://github.com/piortdevofc/Dark-Moon", "branch": "main"}],
+    })
+    cat = zencode_plugins.catalog()
+    ci = next(p for p in cat["plugins"] if p["id"] == "dark-moon")
+    assert ci["installed"] is True and ci["compatible"] is True and ci["native"] is True
+
+    off = zencode_plugins.set_enabled("dark-moon", False)
+    assert off["ok"] is True
+    assert not (config_dir / "plugin" / "dark-moon").exists()
+    assert (plugins_dir / "_native_disabled" / "dark-moon" / "index.js").is_file()
+    on = zencode_plugins.set_enabled("dark-moon", True)
+    assert on["ok"] is True
+    assert (config_dir / "plugin" / "dark-moon" / "index.js").is_file()
+
+    out = zencode_plugins.uninstall("dark-moon")
+    assert out["ok"] is True
+    assert not (config_dir / "plugin" / "dark-moon").exists()
+    assert not (config_dir / "skills" / "dark-moon").exists()
+    assert not (plugins_dir / "dark-moon").exists()
+    monkeypatch.setattr(urllib.request, "urlopen", orig_urlopen)
 
 
 def test_plugin_asset_route(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -143,6 +202,8 @@ def test_android_plugin_host_api_and_aliases() -> None:
         assert needle in src, needle
     assert "registerPanel" in js and "krPluginMountSlot" in js
     assert "Plugins instalados" in src
+    assert "Plugin nativo do OpenCode ativo" in src
+    assert "nativo OpenCode" in src
 
 
 def test_old_install_refreshes_kore_manifest_permissions(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

@@ -2005,11 +2005,13 @@ _ZENCODE_NATIVE_UI_JS = r'''
                    <p class="kr-sub">${esc(selectedPlugin.description || 'Sem descrição.')}</p>
                    <p class="kr-sub">${selectedPlugin.enabled === false
                      ? 'Plugin pausado. Ative-o na lista abaixo.'
-                     : (selectedPlugin.compatible === false
-                       ? 'Incompatível: este repositório é um plugin nativo do OpenCode (sem index.js ou kore.json de interface) e não pode ser executado no app. Remova e instale um plugin de interface.'
-                       : (selectedPlugin.entry_js
-                         ? 'Script ativo, mas não registrou um painel próprio. Se ele cria um botão flutuante (como o ImGui), use o botão na interface.'
-                         : 'Tema CSS ativo.'))}</p>
+                     : (selectedPlugin.native
+                       ? 'Plugin nativo do OpenCode ativo. As ferramentas dele ficam disponíveis para o modelo; reinicie a conversa se não aparecerem.'
+                       : (selectedPlugin.compatible === false
+                         ? 'Incompatível: este repositório não contém um plugin de interface nem um plugin nativo compatível do OpenCode. Remova e instale outro plugin.'
+                         : (selectedPlugin.entry_js
+                           ? 'Script ativo, mas não registrou um painel próprio. Se ele cria um botão flutuante (como o ImGui), use o botão na interface.'
+                           : 'Tema CSS ativo.')))}</p>
                  </div>`
               : ''}
         </div>` : '';
@@ -2036,7 +2038,7 @@ _ZENCODE_NATIVE_UI_JS = r'''
         <div class="kr-grid-2">
           ${list.length ? list.map(p => `
             <div class="kr-card">
-              <div class="kr-row"><strong>${esc(p.name)}</strong><span class="kr-tag">${esc(p.category || 'appearance')} · v${esc(p.version)}</span></div>
+              <div class="kr-row"><strong>${esc(p.name)}</strong><span class="kr-tag">${esc(p.category || 'appearance')}${p.native ? ' · nativo OpenCode' : ''} · v${esc(p.version)}</span></div>
               <p class="kr-sub">${esc(p.description || 'Sem descrição.')} — por ${esc(p.author || 'comunidade')}</p>
               <div class="kr-row">
                 ${p.installed
@@ -2057,7 +2059,7 @@ _ZENCODE_NATIVE_UI_JS = r'''
         const repo = body.querySelector('#krRepoUrl').value.trim();
         if (!repo) { toast('Cole o link do repositório GitHub.'); return; }
         toast('Baixando e instalando plugin…');
-        try { await api('/api/plugins/install', { method: 'POST', body: { repo, branch: 'main' } }); toast('Plugin instalado!'); await loadPlugins(true); await syncPluginBundle(true); }
+        try { const r = await api('/api/plugins/install', { method: 'POST', body: { repo, branch: 'main' } }); toast(r && r.native ? 'Plugin nativo do OpenCode instalado!' : 'Plugin instalado!'); await loadPlugins(true); await syncPluginBundle(true); }
         catch (e) { toast(e.message); }
       };
       body.querySelectorAll('[data-pl-inst]').forEach(b => {
@@ -2065,7 +2067,7 @@ _ZENCODE_NATIVE_UI_JS = r'''
           const item = (pluginCatalog.plugins || []).find(x => x.id === b.dataset.plInst);
           if (!item) return;
           b.disabled = true; b.textContent = 'Instalando…';
-          try { await api('/api/plugins/install', { method: 'POST', body: { repo: item.repo, branch: item.branch || 'main', meta: item } }); toast(item.name + ' instalado!'); await loadPlugins(true); await syncPluginBundle(true); }
+          try { const r = await api('/api/plugins/install', { method: 'POST', body: { repo: item.repo, branch: item.branch || 'main', meta: item } }); toast(r && r.native ? item.name + ' instalado (nativo do OpenCode)!' : item.name + ' instalado!'); await loadPlugins(true); await syncPluginBundle(true); }
           catch (e) { toast(e.message); b.disabled = false; b.textContent = 'Instalar'; }
         };
       });

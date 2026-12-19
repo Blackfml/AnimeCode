@@ -22,11 +22,13 @@ from zencode_common import (
     atomic_write_json,
     load_settings,
 )
+import zencode_platform
 
 MAX_ZIP_BYTES = 15 * 1024 * 1024
 MAX_ASSET_BYTES = 512 * 1024
 MAX_PLUGIN_ASSET_BYTES = 8 * 1024 * 1024
 ALLOWED_PERMISSIONS = frozenset({"ui.inject", "ui.network", "storage.read"})
+_NATIVE_MARKERS = ("@opencode/plugin", "Plugin.define")
 _ID_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{0,63}$")
 _LOCK = threading.RLock()
 _STATE_FILE = PLUGINS_DIR / "_installed.json"
@@ -200,6 +202,87 @@ def _read_manifest(plugin_dir: Path, fallback: dict[str, Any]) -> dict[str, Any]
     }
 
 
+def _native_entry_file(directory: Path) -> Path | None:
+    for name in ("index.js", "index.ts", "server.js", "server.ts"):
+        candidate = directory / name
+        try:
+            if not candidate.is_file() or candidate.stat().st_size > MAX_ASSET_BYTES:
+                continue
+            text = candidate.read_text(encoding="utf-8", errors="ignore")
+        except OSError:
+            continue
+        if any(marker in text for marker in _NATIVE_MARKERS):
+            return candidate
+    return None
+
+
+def _find_native_plugin_dir(root: Path, pid: str) -> Path | None:
+    candidates: list[Path] = [root / "plugin" / pid, root / "plugins" / pid]
+    for base_name in ("plugin", "plugins"):
+        base = root / base_name
+        try:
+            for child in sorted(base.iterdir()):
+                if child.is_dir() and child not in candidates:
+                    candidates.append(child)
+        except OSError:
+            pass
+        if base.is_dir() and base not in candidates:
+            candidates.append(base)
+    if root.is_dir():
+        candidates.append(root)
+    for candidate in candidates:
+        if _native_entry_file(candidate):
+            return candidate
+    return None
+
+
+def _native_plugins_dir() -> Path:
+    return zencode_platform.opencode_config_dir() / "plugin"
+
+
+def _native_disabled_path(pid: str) -> Path:
+    return PLUGINS_DIR / "_native_disabled" / pid
+
+
+def _native_skills_dir() -> Path:
+    return zencode_platform.opencode_config_dir() / "skills"
+
+
+def _install_native_skills(root: Path, pid: str) -> list[str]:
+    installed: list[str] = []
+    skills_root = root / "skills"
+    if not skills_root.is_dir():
+        return installed
+    dest_root = _native_skills_dir()
+    try:
+        children = sorted(skills_root.iterdir())
+    except OSError:
+        return installed
+    for child in children:
+        name = child.name
+        if not _ID_RE.match(name) or not child.is_dir():
+            continue
+        if not (child / "SKILL.md").is_file():
+            continue
+        dest = dest_root / name
+        if dest.exists():
+            shutil.rmtree(dest, ignore_errors=True)
+        dest_root.mkdir(parents=True, exist_ok=True)
+        shutil.copytree(child, dest)
+        installed.append(name)
+    return installed
+
+
+def _is_native_install(info: dict[str, Any]) -> bool:
+    return bool(info.get("native"))
+
+
+def _compatible(info: dict[str, Any], pid: str) -> bool:
+    if _is_native_install(info):
+        return True
+    return bool(info.get("entry_js") or info.get("entry_css") or (PLUGINS_DIR / pid / "index.js").is_file())
+
+
 def install_from_repo(repo: str, branch: str = "main", meta: dict[str, Any] | None = None) -> dict[str, Any]:
     meta = dict(meta or {})
     zip_url = _repo_to_zip_url(repo, branch)
@@ -216,21 +299,42 @@ def install_from_repo(repo: str, branch: str = "main", meta: dict[str, Any] | No
         except Exception:
             shutil.rmtree(target, ignore_errors=True)
             raise
-        if not info.get("entry_js") and not info.get("entry_css"):
+        ui_entry = str(info.get("entry_js") or "")
+        root_native = _native_entry_file(target) is not None
+        native_dir = None if (ui_entry and not root_native) else _find_native_plugin_dir(target, pid)
+        if native_dir is None and (not info.get("entry_js") and not info.get("entry_css")):
             shutil.rmtree(target, ignore_errors=True)
             raise ValueError(
-                "Este repositório não contém um plugin de interface do ZenCode "
-                "(index.js/style.css ou manifesto zencode.json/kore.json). "
-                "Plugins nativos do OpenCode (package.json/index.ts) não são executados pelo app."
+                "Este repositório não contém um plugin compatível com o ZenCode "
+                "(index.js/style.css ou manifesto zencode.json/kore.json) nem um plugin nativo "
+                "do OpenCode no formato atual (@opencode/plugin/Plugin.define)."
             )
         info["id"] = pid
         info["enabled"] = True
         info["installed_at"] = int(time.time())
+        installed_skills: list[str] = []
+        if native_dir is not None:
+            dest = _native_plugins_dir() / pid
+            if dest.exists():
+                shutil.rmtree(dest, ignore_errors=True)
+            _native_plugins_dir().mkdir(parents=True, exist_ok=True)
+            shutil.copytree(native_dir, dest)
+            disabled = _native_disabled_path(pid)
+            if disabled.exists():
+                shutil.rmtree(disabled, ignore_errors=True)
+            installed_skills = _install_native_skills(target, pid)
+            info["native"] = True
+            info["entry_js"] = ""
+            info["entry_css"] = ""
+            info["installed_skills"] = installed_skills
         installed = _load_installed()
         installed[pid] = info
         _save_installed(installed)
-        append_log(f"installed plugin {pid} v{info['version']} from {repo}@{branch}")
-        return {"ok": True, "plugin": info}
+        if native_dir is not None:
+            append_log(f"installed native OpenCode plugin {pid} v{info['version']} from {repo}@{branch}")
+        else:
+            append_log(f"installed plugin {pid} v{info['version']} from {repo}@{branch}")
+        return {"ok": True, "plugin": info, "native": native_dir is not None}
 
 
 def set_enabled(plugin_id: str, enabled: bool) -> dict[str, Any]:
@@ -239,21 +343,49 @@ def set_enabled(plugin_id: str, enabled: bool) -> dict[str, Any]:
         installed = _load_installed()
         if pid not in installed:
             return {"ok": False, "error": "Plugin não está instalado."}
-        installed[pid]["enabled"] = bool(enabled)
+        info = installed[pid]
+        if _is_native_install(info):
+            dest = _native_plugins_dir() / pid
+            disabled = _native_disabled_path(pid)
+            if enabled:
+                if not dest.is_dir():
+                    if not disabled.is_dir():
+                        return {"ok": False, "error": "Arquivos do plugin nativo não encontrados. Reinstale o plugin."}
+                    _native_plugins_dir().mkdir(parents=True, exist_ok=True)
+                    shutil.move(str(disabled), str(dest))
+            elif dest.is_dir():
+                disabled.parent.mkdir(parents=True, exist_ok=True)
+                if disabled.exists():
+                    shutil.rmtree(disabled, ignore_errors=True)
+                shutil.move(str(dest), str(disabled))
+        info["enabled"] = bool(enabled)
         _save_installed(installed)
         append_log(f"plugin {pid} enabled={bool(enabled)}")
-        return {"ok": True, "plugin": installed[pid]}
+        return {"ok": True, "plugin": info}
 
 
 def uninstall(plugin_id: str) -> dict[str, Any]:
     pid = _slugify(plugin_id)
     with _LOCK:
         installed = _load_installed()
-        installed.pop(pid, None)
+        info = installed.pop(pid, None) or {}
         _save_installed(installed)
         target = PLUGINS_DIR / pid
         if target.exists():
             shutil.rmtree(target, ignore_errors=True)
+        if _is_native_install(info):
+            dest = _native_plugins_dir() / pid
+            if dest.exists():
+                shutil.rmtree(dest, ignore_errors=True)
+            disabled = _native_disabled_path(pid)
+            if disabled.exists():
+                shutil.rmtree(disabled, ignore_errors=True)
+            skills_root = _native_skills_dir()
+            for name in info.get("installed_skills") or []:
+                if isinstance(name, str) and _ID_RE.match(name):
+                    skill_dir = skills_root / name
+                    if skill_dir.is_dir():
+                        shutil.rmtree(skill_dir, ignore_errors=True)
         append_log(f"uninstalled plugin {pid}")
         return {"ok": True, "id": pid}
 
@@ -287,7 +419,8 @@ def catalog(force: bool = False) -> dict[str, Any]:
             "installed_version": str(inst.get("version") or "") if inst else "",
         }
         if inst:
-            item["compatible"] = bool(inst.get("entry_js") or inst.get("entry_css") or (PLUGINS_DIR / pid / "index.js").is_file())
+            item["compatible"] = _compatible(inst, pid)
+            item["native"] = _is_native_install(inst)
         items.append(item)
 
     # Include locally/custom-installed plugins not currently in remote registry
@@ -306,7 +439,8 @@ def catalog(force: bool = False) -> dict[str, Any]:
             "installed": True,
             "enabled": bool(inst.get("enabled", True)),
             "installed_version": str(inst.get("version") or "1.0.0"),
-            "compatible": bool(inst.get("entry_js") or inst.get("entry_css") or (PLUGINS_DIR / pid / "index.js").is_file()),
+            "compatible": _compatible(inst, pid),
+            "native": _is_native_install(inst),
         })
 
     return {
@@ -396,6 +530,9 @@ def _refresh_plugin_info(pid: str, info: dict[str, Any]) -> dict[str, Any]:
                 merged[key] = value
         elif value and not merged.get(key):
             merged[key] = value
+    if _is_native_install(merged):
+        merged["entry_js"] = ""
+        merged["entry_css"] = ""
     return merged
 
 
@@ -427,7 +564,8 @@ def active_bundle() -> dict[str, Any]:
             "permissions": perms,
             "enabled": enabled,
             "installed": True,
-            "compatible": bool(entry_js or entry_css),
+            "compatible": _compatible(info, pid),
+            "native": _is_native_install(info),
             "repo": str(info.get("repo") or ""),
         })
         if not enabled:

@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.0.47 — Plugins nativos do OpenCode no Android
+
+- A Loja do ZenCode agora instala plugins nativos do OpenCode no formato atual (`@opencode/plugin` / `Plugin.define`), como o Dark Moon, colocando-os na pasta de plugins do OpenCode em vez de recusar o repositório.
+- Skills incluídas no repositório do plugin nativo são instaladas automaticamente na pasta de skills do OpenCode.
+- Plugins nativos aceitam pausar, reativar e remover pela própria loja, e aparecem marcados como "nativo OpenCode".
+- Permitido `'unsafe-eval'` no `script-src` da CSP do OpenCode no Android, corrigindo o erro que bloqueava `new Function` e impedia plugins como o AstralHub Bridge de carregar.
+- Plugins que não sejam de interface nem usem a API nativa atual continuam sendo recusados com mensagem clara.
+- Versão atualizada para 1.0.47 (versionCode 48) e runtime interno para 43.
+
 ## 1.0.46 — CSP libera plugins no Android
 
 - Permitido `'unsafe-eval'` no `script-src` da CSP do OpenCode no Android, corrigindo o erro que bloqueava `new Function` e impedia os plugins (como o AstralHub Bridge) de carregar.
