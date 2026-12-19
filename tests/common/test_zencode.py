@@ -632,6 +632,9 @@ def test_zencode_preserves_native_mention_suggestions() -> None:
 def test_animations_do_not_self_trigger() -> None:
     # The HUD rewrite used to trigger Prism's own MutationObserver in a loop.
     assert "if (pill.dataset.h !== html)" in PRISM_JS
+    assert "nxp-hud-wrap" in PRISM_JS
+    assert "hudMinimized" in PRISM_JS and "opennexus.hudMinimized" in PRISM_JS
+    assert "nxp-hud-restore" in PRISM_JS
     assert "const mo = new MutationObserver(records => {" in PRISM_JS
     assert "r.target.closest(SELF_SELECTOR)" in PRISM_JS
     assert "Array.from(r.addedNodes)" not in PRISM_JS

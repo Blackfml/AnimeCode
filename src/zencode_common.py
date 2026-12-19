@@ -26,7 +26,7 @@ from zencode_platform import (
 )
 
 APP_NAME = "ZenCode"
-VERSION = "1.0.50"
+VERSION = "1.0.51"
 
 
 def brand_name() -> str:

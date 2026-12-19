@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.51 — Avisos minimizáveis
+
+- A faixa **Controle total ativo** agora pode ser minimizada no botão **−** e fica como uma pílula compacta “Controle total”; toque nela para expandir de novo. O estado é lembrado entre aberturas.
+- O HUD de tokens do Prism ganhou o botão **−** ao lado da pílula; minimizado, vira um pequeno indicador circular e pode ser reaberto com um toque. Também continua disponível em Aparência → Mascotes &amp; HUD.
+- Versão atualizada para 1.0.51 (versionCode 52) e runtime interno para 46.
+
 ## 1.0.50 — Servidor de plugins, backup e diagnóstico
 
 - Loja de plugins ganhou o card **Servidor do plugin**: mostra se o servidor está online (com PID), permite iniciar, parar e atualizar o status e exibe as últimas linhas do log; ao desabilitar, remover ou reinstalar o plugin o servidor é encerrado.

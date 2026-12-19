@@ -142,6 +142,8 @@ def test_ui_exposes_banner_plugin_server_and_backup_controls() -> None:
         "krFullAccessBanner",
         "Controle total ativo",
         "krFullAccessStop",
+        "krFullAccessMin",
+        "fullAccessMinimized",
         "Servidor do plugin",
         "/api/plugins/server",
         "krBackupDownload",
