@@ -55,13 +55,13 @@ on-activate = '''
   export PYTHON="$FLOX_ENV/bin/python3"
 
   # Toda adaptação ao layout Flox fica neste manifesto. O empacotador só
-  # conhece as opções genéricas KORE_LIBRARY_PATH e KORE_ELF_INTERPRETER.
-  kore_gcc_lib="$(dirname "$(gcc -print-file-name=libstdc++.so.6)")"
-  kore_zlib_dir="$(dirname "$(readlink -f "$FLOX_ENV/lib/libz.so.1")")"
-  export LD_LIBRARY_PATH="$kore_gcc_lib:$kore_zlib_dir${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
-  kore_loaders=("$(dirname "$(gcc -print-file-name=libc.so.6)")"/ld-linux*.so.*)
-  export KORE_ELF_INTERPRETER="${kore_loaders[0]}"
-  export KORE_LIBRARY_PATH="$("$PYTHON" - <<'PY'
+  # conhece as opções genéricas ZENCODE_LIBRARY_PATH e ZENCODE_ELF_INTERPRETER.
+  zencode_gcc_lib="$(dirname "$(gcc -print-file-name=libstdc++.so.6)")"
+  zencode_zlib_dir="$(dirname "$(readlink -f "$FLOX_ENV/lib/libz.so.1")")"
+  export LD_LIBRARY_PATH="$zencode_gcc_lib:$zencode_zlib_dir${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+  zencode_loaders=("$(dirname "$(gcc -print-file-name=libc.so.6)")"/ld-linux*.so.*)
+  export ZENCODE_ELF_INTERPRETER="${zencode_loaders[0]}"
+  export ZENCODE_LIBRARY_PATH="$("$PYTHON" - <<'PY'
 import os
 from pathlib import Path
 root = Path(os.environ["FLOX_ENV"]) / "lib"
@@ -70,7 +70,7 @@ directories = {p.resolve().parent for d in (root, root / "nss", root / "pulseaud
 print(os.pathsep.join(str(p) for p in sorted(directories)))
 PY
   )"
-  unset kore_gcc_lib kore_zlib_dir kore_loaders
+  unset zencode_gcc_lib zencode_zlib_dir zencode_loaders
 '''
 
 [options]

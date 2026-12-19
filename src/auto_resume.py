@@ -20,7 +20,7 @@ if str(_SRC) not in sys.path:
     sys.path.insert(0, str(_SRC))
 
 from ouc_common import GUARD_DIR, LANE_DIR, SERVICE_PROXY_PORT, _is_desktop_exe, find_opencode_cli, opencode_db_path
-from kore_platform import opencode_data_dir
+from zencode_platform import opencode_data_dir
 
 AUTO_RESUME_FLAG = LANE_DIR / "auto_resume.flag"
 

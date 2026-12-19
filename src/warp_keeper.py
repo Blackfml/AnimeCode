@@ -83,23 +83,23 @@ def _proxy_watchdog() -> None:
 
 
 def _desktop_brand_loop() -> None:
-    """Keep Kore's app.asar hook intact after OpenCode Desktop updates (only while it's closed)."""
+    """Keep ZenCode's app.asar hook intact after OpenCode Desktop updates (only while it's closed)."""
     time.sleep(20)
     while True:
         try:
-            import kore_asar
-            st = kore_asar.status()
+            import zencode_asar
+            st = zencode_asar.status()
             if st.get("installed") and (not st.get("patched") or st.get("legacy_patch")) and not st.get("integrity_locked") and not st.get("restored_by_guard"):
-                ok, msg, wrote = kore_asar.apply_patch()
+                ok, msg, wrote = zencode_asar.apply_patch()
                 if wrote:
-                    append_log(KEEPER_LOG_FILE, f"kore auto-repatch: ok={ok} {msg}")
+                    append_log(KEEPER_LOG_FILE, f"zencode auto-repatch: ok={ok} {msg}")
         except Exception as exc:
-            append_log(KEEPER_LOG_FILE, f"kore hook check error: {exc}")
+            append_log(KEEPER_LOG_FILE, f"zencode hook check error: {exc}")
         time.sleep(120)
 
 
 def _extras_helper() -> None:
-    """No-op in Kore: the Kore daemon on :41990 serves UI, themes, media, and plugins."""
+    """No-op in ZenCode: the ZenCode daemon on :41990 serves UI, themes, media, and plugins."""
     return None
 
 
@@ -322,7 +322,7 @@ def _wireguard_loop() -> None:
 
 def _embedded_watch() -> None:
     """Keep the active embedded WARP backend (Aether or usque) alive (15 s tick)."""
-    import kore_common
+    import zencode_common
     import warp_aether
     import warp_embedded
 
@@ -335,7 +335,7 @@ def _embedded_watch() -> None:
                     if not res.get("ok"):
                         msg = str(res.get("msg") or "aether ensure failed")
                         if msg != last_err:
-                            kore_common.append_log(f"warp_aether: {msg}", path=KEEPER_LOG_FILE, level="warn")
+                            zencode_common.append_log(f"warp_aether: {msg}", path=KEEPER_LOG_FILE, level="warn")
                             last_err = msg
                     else:
                         last_err = ""
@@ -344,12 +344,12 @@ def _embedded_watch() -> None:
                     if not res.get("ok"):
                         msg = str(res.get("msg") or "embedded ensure failed")
                         if msg != last_err:
-                            kore_common.append_log(f"warp_embedded: {msg}", path=KEEPER_LOG_FILE, level="warn")
+                            zencode_common.append_log(f"warp_embedded: {msg}", path=KEEPER_LOG_FILE, level="warn")
                             last_err = msg
                     else:
                         last_err = ""
         except Exception as exc:
-            kore_common.append_log(f"warp_embedded watch error: {exc}", path=KEEPER_LOG_FILE, level="warn")
+            zencode_common.append_log(f"warp_embedded watch error: {exc}", path=KEEPER_LOG_FILE, level="warn")
         time.sleep(15.0)
 
 
@@ -419,8 +419,8 @@ def main() -> int:
                         elif warp_embedded.enabled():
                             warp_embedded.ensure()
                 except Exception as exc:
-                    import kore_common
-                    kore_common.append_log(f"warp_embedded tick error: {exc}", path=KEEPER_LOG_FILE, level="warn")
+                    import zencode_common
+                    zencode_common.append_log(f"warp_embedded tick error: {exc}", path=KEEPER_LOG_FILE, level="warn")
             elif mode == "tor":
                 # Ensure Tor daemon is healthy if managed
                 try:

@@ -15,7 +15,7 @@ if ! command -v python3 >/dev/null 2>&1 && [ ! -x "$prefix/bin/python3" ]; then
 fi
 py="$(command -v python3 2>/dev/null || printf '%s' "$prefix/bin/python3")"
 
-chmod +x "$root/scripts/termux/kore-mobile" "$root/scripts/termux/"*.sh 2>/dev/null || true
+chmod +x "$root/scripts/termux/zencode-mobile" "$root/scripts/termux/"*.sh 2>/dev/null || true
 for asset in aether-android-arm64 usque-android-arm64; do
   if [ -f "$root/assets/$asset" ]; then
     chmod +x "$root/assets/$asset"
@@ -26,8 +26,8 @@ if [ -f "$root/assets/aether-android.sha256" ] && [ -f "$root/assets/usque-andro
   "$py" "$root/scripts/release/verify.py" android
 fi
 
-rm -f "$prefix/bin/kore-mobile"
-ln -s "$root/scripts/termux/kore-mobile" "$prefix/bin/kore-mobile"
+rm -f "$prefix/bin/zencode-mobile"
+ln -s "$root/scripts/termux/zencode-mobile" "$prefix/bin/zencode-mobile"
 
 missing=0
 for cmd in python3 bun; do
@@ -48,7 +48,7 @@ if command -v opencode >/dev/null 2>&1 || [ -x "$prefix/bin/opencode" ]; then
   esac
 fi
 if [ "$opencode_ok" -ne 1 ]; then
-  if [ "${KORE_SKIP_OPENCODE_INSTALL:-0}" = "1" ]; then
+  if [ "${ZENCODE_SKIP_OPENCODE_INSTALL:-0}" = "1" ]; then
     echo "OpenCode v2 ausente. Instale manualmente (veja README_TERMUX.md)." >&2
     missing=1
   else
@@ -81,8 +81,8 @@ if [ "$missing" -ne 0 ]; then
   echo "Instalação concluída com dependências pendentes." >&2
 fi
 
-echo "Instalado: $prefix/bin/kore-mobile -> $root/scripts/termux/kore-mobile"
+echo "Instalado: $prefix/bin/zencode-mobile -> $root/scripts/termux/zencode-mobile"
 echo "Próximos passos:"
-echo "  kore-mobile start"
-echo "  kore-mobile open"
-echo "  kore-mobile autostart on   # opcional (Termux:Boot)"
+echo "  zencode-mobile start"
+echo "  zencode-mobile open"
+echo "  zencode-mobile autostart on   # opcional (Termux:Boot)"

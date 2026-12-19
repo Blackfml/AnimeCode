@@ -9,8 +9,8 @@ import socket
 import sys
 from pathlib import Path
 
-from kore_common import VERSION, brand_name
-from kore_platform import opencode_service_file
+from zencode_common import VERSION, brand_name
+from zencode_platform import opencode_service_file
 from ouc_common import (
     BIN_DIR,
     GUARD_STATE_FILE,
@@ -206,7 +206,7 @@ def main() -> int:
 
     # 6. Leak blocker / rootless sandbox
     if not IS_WINDOWS:
-        from kore_sandbox import sandbox_supported
+        from zencode_sandbox import sandbox_supported
         sb_ok, sb_detail = sandbox_supported()
         if sb_ok:
             _ok(f"rootless network sandbox: {sb_detail}")
@@ -251,7 +251,7 @@ def main() -> int:
     elif proxy_up:
         _warn(
             f"service proxy listening on 127.0.0.1:{SERVICE_PROXY_PORT}, but service.json not wired "
-            f"— re-run {'install.bat' if IS_WINDOWS else 'kore-setup'}"
+            f"— re-run {'install.bat' if IS_WINDOWS else 'zencode-setup'}"
         )
     else:
         _warn(
@@ -261,7 +261,7 @@ def main() -> int:
 
     # 8b. Linux autostart: warn when it points at a transient `nix run` store path.
     if not IS_WINDOWS:
-        autostart = Path(os.environ.get("XDG_CONFIG_HOME") or (Path.home() / ".config")) / "autostart" / "kore.desktop"
+        autostart = Path(os.environ.get("XDG_CONFIG_HOME") or (Path.home() / ".config")) / "autostart" / "zencode.desktop"
         if autostart.is_file():
             try:
                 text = autostart.read_text(encoding="utf-8", errors="replace")
@@ -296,15 +296,15 @@ def main() -> int:
     shim_name = "opencode.cmd" if IS_WINDOWS else "opencode"
     expected_shim = str(BIN_DIR / shim_name).lower()
     lane_installed = (BIN_DIR / shim_name).is_file()
-    lane_bin = shutil.which("kore-lane") if not IS_WINDOWS else None
+    lane_bin = shutil.which("zencode-lane") if not IS_WINDOWS else None
     if which_oc and which_oc.lower() == expected_shim:
         _ok(f"opencode on PATH -> lane ({which_oc})")
     elif not IS_WINDOWS and lane_bin:
-        # NixOS/flake: `kore-lane` is the supported CLI entrypoint; a stale
-        # ~/.local/share/Kore/bin/opencode is not needed.
-        _ok(f"CLI lane: {lane_bin} (use `kore-lane` for proxy/rotation)")
+        # NixOS/flake: `zencode-lane` is the supported CLI entrypoint; a stale
+        # ~/.local/share/ZenCode/bin/opencode is not needed.
+        _ok(f"CLI lane: {lane_bin} (use `zencode-lane` for proxy/rotation)")
     elif not IS_WINDOWS and not lane_installed:
-        _ok("CLI lane available as `kore-lane`")
+        _ok("CLI lane available as `zencode-lane`")
     elif which_oc:
         _warn(f"opencode on PATH resolves to {which_oc} instead of {BIN_DIR / shim_name} — open a new terminal or move {BIN_DIR} earlier in PATH")
     else:

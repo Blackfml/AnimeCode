@@ -15,7 +15,7 @@ import threading
 import time
 import urllib.parse
 
-from kore_common import brand_name
+from zencode_common import brand_name
 from ouc_common import (
     EGRESS_EPOCH_FILE,
     KEEPER_LOG_FILE,

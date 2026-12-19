@@ -11,7 +11,7 @@ SRC = ROOT / "src"
 if str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
 
-import kore_network
+import zencode_network
 import model_fallback
 import ouc_common
 import tor_manager
@@ -19,17 +19,17 @@ import warp_embedded
 
 
 def test_is_our_proxy_owner_recognizes_store_binary() -> None:
-    """No Nix o executável fica no store, fora de KORE_DIR (dados XDG)."""
+    """No Nix o executável fica no store, fora de ZENCODE_DIR (dados XDG)."""
     owner = {
         "pid": 4242,
-        "exe": "/nix/store/abc123-kore-1.0.15/bin/kore",
-        "name": "kore",
-        "cmdline": "/nix/store/abc123-kore-1.0.15/bin/kore --worker keeper",
+        "exe": "/nix/store/abc123-zencode-1.0.15/bin/zencode",
+        "name": "zencode",
+        "cmdline": "/nix/store/abc123-zencode-1.0.15/bin/zencode --worker keeper",
     }
-    assert kore_network._is_our_proxy_owner(owner) is True
+    assert zencode_network._is_our_proxy_owner(owner) is True
 
     foreign = dict(owner, exe="/usr/bin/outro-app", name="outro-app", cmdline="outro-app")
-    assert kore_network._is_our_proxy_owner(foreign) is False
+    assert zencode_network._is_our_proxy_owner(foreign) is False
 
 
 def test_find_geoip_files_reads_system_dirs(
@@ -48,12 +48,12 @@ def test_find_geoip_files_reads_system_dirs(
 
 
 def test_is_our_relay_owner_recognizes_nix_daemon() -> None:
-    """O relay :41992 deve reconhecer o wrapper kore-daemon do perfil Nix."""
+    """O relay :41992 deve reconhecer o wrapper zencode-daemon do perfil Nix."""
     owner = {
         "pid": 9999,
-        "exe": "/nix/store/abc123-kore-1.0.15/bin/kore-daemon",
-        "name": "kore-daemon",
-        "cmdline": "/nix/store/abc123-kore-1.0.15/bin/kore-daemon --daemon",
+        "exe": "/nix/store/abc123-zencode-1.0.15/bin/zencode-daemon",
+        "name": "zencode-daemon",
+        "cmdline": "/nix/store/abc123-zencode-1.0.15/bin/zencode-daemon --daemon",
     }
     assert warp_embedded._is_our_relay_owner(owner) is True
 

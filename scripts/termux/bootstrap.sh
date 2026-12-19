@@ -1,40 +1,40 @@
 #!/data/data/com.termux/files/usr/bin/sh
-# Kore Mobile - instalador de UM COMANDO para Termux.
-# Atualiza o Termux, instala dependencias + OpenCode v2 e instala o Kore.
+# ZenCode Mobile - instalador de UM COMANDO para Termux.
+# Atualiza o Termux, instala dependencias + OpenCode v2 e instala o ZenCode.
 #
 # Local:  bash scripts/termux/bootstrap.sh [opcoes]
 # Remoto: curl -fsSL https://raw.githubusercontent.com/Blackfml/AnimeCode/main/scripts/termux/bootstrap.sh | sh
 set -eu
 
-REPO_URL="${KORE_REPO_URL:-https://github.com/Blackfml/AnimeCode.git}"
-TARGET="${KORE_DIR:-$HOME/Kore}"
+REPO_URL="${ZENCODE_REPO_URL:-https://github.com/Blackfml/AnimeCode.git}"
+TARGET="${ZENCODE_DIR:-$HOME/ZenCode}"
 INSTALL_OPENCODE=1
 INSTALL_TERMUX_API=1
-UPDATE_TERMUX="${KORE_TERMUX_UPDATE:-1}"
+UPDATE_TERMUX="${ZENCODE_TERMUX_UPDATE:-1}"
 RUN_START=0
 DRY=0
 
 usage() {
   cat <<'EOF'
-Kore Mobile - instalador completo (Termux arm64)
+ZenCode Mobile - instalador completo (Termux arm64)
 
 Uso:
   bash scripts/termux/bootstrap.sh [opcoes]
   curl -fsSL .../scripts/termux/bootstrap.sh | sh
 
 Opcoes:
-  --dir PATH         Onde instalar o Kore (padrao: ~/Kore)
+  --dir PATH         Onde instalar o ZenCode (padrao: ~/ZenCode)
   --no-update        Nao atualizar o Termux (pkg update/upgrade)
   --no-opencode      Nao instalar o OpenCode v2 automaticamente
   --no-termux-api    Nao instalar termux-api
-  --start            Iniciar o Kore ao final (kore-mobile start)
+  --start            Iniciar o ZenCode ao final (zencode-mobile start)
   --dry-run          Mostra o que seria feito, sem alterar nada
   -h, --help         Mostra esta ajuda
 
 Variaveis:
-  KORE_DIR             Mesmo que --dir
-  KORE_REPO_URL        URL do repositorio git (padrao: Blackfml/AnimeCode)
-  KORE_TERMUX_UPDATE   0 para pular a atualizacao do Termux
+  ZENCODE_DIR             Mesmo que --dir
+  ZENCODE_REPO_URL        URL do repositorio git (padrao: Blackfml/AnimeCode)
+  ZENCODE_TERMUX_UPDATE   0 para pular a atualizacao do Termux
 
 O OpenCode v2 e OBRIGATORIO e sera instalado via Hope2333/opencode-termux
 se nao estiver presente. Use --no-opencode para pular.
@@ -113,7 +113,7 @@ run env DEBIAN_FRONTEND=noninteractive pkg install -y $pkgs
 say "Instalando dependencias Python (curl_cffi)"
 run python3 -m pip install --upgrade pip || true
 run python3 -m pip install curl_cffi || \
-  warn "curl_cffi nao instalado; o Kore usara o fallback http.client."
+  warn "curl_cffi nao instalado; o ZenCode usara o fallback http.client."
 
 install_opencode() {
   if command -v opencode >/dev/null 2>&1; then
@@ -144,7 +144,7 @@ if [ "$INSTALL_OPENCODE" -eq 1 ]; then
   install_opencode || true
 fi
 if ! command -v opencode >/dev/null 2>&1; then
-  warn "OpenCode v2 continua ausente. O Kore nao inicia sem ele."
+  warn "OpenCode v2 continua ausente. O ZenCode nao inicia sem ele."
 fi
 
 repo_root=""
@@ -160,7 +160,7 @@ if [ -z "$repo_root" ]; then
   if [ -d "$TARGET/.git" ]; then
     say "Atualizando repositorio em $TARGET"
     run git -C "$TARGET" pull --ff-only || warn "git pull falhou; usando a copia local."
-  elif [ -d "$TARGET" ] && [ -f "$TARGET/src/kore_mobile.py" ]; then
+  elif [ -d "$TARGET" ] && [ -f "$TARGET/src/zencode_mobile.py" ]; then
     say "Usando pasta existente em $TARGET"
   else
     say "Clonando $REPO_URL em $TARGET"
@@ -170,22 +170,22 @@ if [ -z "$repo_root" ]; then
   repo_root="$TARGET"
 fi
 
-say "Instalando o Kore"
+say "Instalando o ZenCode"
 if [ "$INSTALL_OPENCODE" -eq 0 ]; then
-  run env KORE_SKIP_OPENCODE_INSTALL=1 sh "$repo_root/scripts/termux/install.sh"
+  run env ZENCODE_SKIP_OPENCODE_INSTALL=1 sh "$repo_root/scripts/termux/install.sh"
 else
   run sh "$repo_root/scripts/termux/install.sh"
 fi
 
 if [ "$RUN_START" -eq 1 ]; then
-  say "Iniciando o Kore"
-  run kore-mobile start --timeout 90 || \
-    warn "Falha ao iniciar; rode 'kore-mobile run' para depurar."
+  say "Iniciando o ZenCode"
+  run zencode-mobile start --timeout 90 || \
+    warn "Falha ao iniciar; rode 'zencode-mobile run' para depurar."
 fi
 
 echo
 say "Instalacao concluida."
 echo "Proximos passos:"
-echo "  kore-mobile start --timeout 90"
-echo "  kore-mobile open"
-echo "  kore-mobile autostart on   # opcional (Termux:Boot)"
+echo "  zencode-mobile start --timeout 90"
+echo "  zencode-mobile open"
+echo "  zencode-mobile autostart on   # opcional (Termux:Boot)"

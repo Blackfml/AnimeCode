@@ -80,7 +80,7 @@ def prepare_platform(platform_key: str, *, write_binary: bool = True) -> str:
             print(f"{spec['member']} {AETHER_VERSION} já verificado ({platform_key}): {actual}")
             return actual
 
-    req = Request(spec["url"], headers={"User-Agent": "Kore-Build/1.0"})
+    req = Request(spec["url"], headers={"User-Agent": "ZenCode-Build/1.0"})
     with urlopen(req, timeout=180) as resp:
         archive = resp.read()
     arch_digest = hashlib.sha256(archive).hexdigest()

@@ -1,4 +1,4 @@
-"""Kore lane (Windows and Linux): launches opencode through an ephemeral local proxy.
+"""ZenCode lane (Windows and Linux): launches opencode through an ephemeral local proxy.
 
 On Linux with the leak blocker enabled, the CLI runs inside a rootless
 bubblewrap network namespace: the only reachable endpoint is the local relay,
@@ -131,7 +131,7 @@ def main() -> int:
         target = find_opencode_cli()
         if not target:
             print(
-                "opencode CLI binary not found — set KORE_OPENCODE_CLI (or OUC_REAL_BIN) "
+                "opencode CLI binary not found — set ZENCODE_OPENCODE_CLI (or OUC_REAL_BIN) "
                 "or reinstall OpenCode.",
                 file=sys.stderr,
             )
@@ -167,7 +167,7 @@ def main() -> int:
     )
     if not is_standalone_or_server:
         try:
-            from kore_common import load_settings
+            from zencode_common import load_settings
             if load_settings().get("gateway_enabled"):
                 import opennexus_gateway
                 if opennexus_gateway.health_ok(timeout=0.35):
@@ -196,7 +196,7 @@ def main() -> int:
     if sys.platform.startswith("linux"):
         try:
             from ouc_firewall import is_killswitch_installed
-            from kore_sandbox import launch_sandboxed, sandbox_supported
+            from zencode_sandbox import launch_sandboxed, sandbox_supported
             if is_killswitch_installed():
                 if is_standalone_or_server:
                     print(
@@ -207,7 +207,7 @@ def main() -> int:
                 else:
                     ok, detail = sandbox_supported()
                     if not ok:
-                        if os.environ.get("KORE_SANDBOX_FALLBACK") == "1":
+                        if os.environ.get("ZENCODE_SANDBOX_FALLBACK") == "1":
                             print(
                                 f"[zen-lane] aviso: sandbox indisponível ({detail}); "
                                 "executando apenas com proxy cooperativo (fallback habilitado).",
@@ -219,7 +219,7 @@ def main() -> int:
                                 f"disponível ({detail}).\n"
                                 "Recusando executar sem isolamento de rede (fail-closed).\n"
                                 "Desative o killswitch ou instale/ajuste o bubblewrap; "
-                                "KORE_SANDBOX_FALLBACK=1 permite o modo apenas-proxy.",
+                                "ZENCODE_SANDBOX_FALLBACK=1 permite o modo apenas-proxy.",
                                 file=sys.stderr,
                             )
                             return 1

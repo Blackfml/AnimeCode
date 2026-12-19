@@ -1,0 +1,7 @@
+{
+  "name": "zencode-electron-shim",
+  "productName": "ZenCode",
+  "version": "@version@",
+  "description": "Shim Electron do ZenCode: carrega o app real do OpenCode Desktop sem modificá-lo e injeta o loader ZenCode nos renderers.",
+  "main": "main.js"
+}

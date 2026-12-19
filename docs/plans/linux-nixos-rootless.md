@@ -2,7 +2,7 @@
 
 ## Objetivo
 
-Simplificar e elevar a qualidade do port Linux/NixOS do Kore, sem alterar o comportamento
+Simplificar e elevar a qualidade do port Linux/NixOS do ZenCode, sem alterar o comportamento
 existente no Windows, usando `llm-agents#opencode2-desktop` no flake, pacotes Python
 pré-compilados do nixpkgs e **nenhum passo com sudo**.
 
@@ -26,7 +26,7 @@ opencode (netns isolado)
         │  (UNIX socket 0600)
   bridge no processo pai/supervisor
         │
-  proxy local do Kore (WARP/Tor/custom)
+  proxy local do ZenCode (WARP/Tor/custom)
 ```
 
 Evidências:
@@ -54,7 +54,7 @@ Arquivos: `flake.nix`, `flake.lock`.
 - Input separado `inputs.llm-agents.url = "github:numtide/llm-agents.nix";` sem `follows`.
 - `nixConfig` com `https://cache.numtide.com` e a chave pública da Numtide.
 - `opencodeDesktop = llm-agents.packages.${system}.opencode2-desktop`.
-- Expor `KORE_DESKTOP_ENTRY`, `KORE_REAL_APP` e `KORE_OPENCODE_CLI`.
+- Expor `ZENCODE_DESKTOP_ENTRY`, `ZENCODE_REAL_APP` e `ZENCODE_OPENCODE_CLI`.
 - `runtimePaths`: adicionar `bubblewrap`; remover `iptables`.
 - Manter `python312.withPackages` (`psutil`, `curl-cffi`, `pillow`); `pytest` no devShell/check.
 - `meta.homepage`, `meta.mainProgram`, `checks`, `formatter`.
@@ -62,8 +62,8 @@ Arquivos: `flake.nix`, `flake.lock`.
 
 ### Fase 2 — Sandbox rootless
 
-Arquivos: `src/kore_sandbox.py` (novo), `src/zen_lane.py`, `src/ouc_firewall.py`,
-`src/warp_keeper.py`, `src/doctor.py`, `src/kore_setup.py`, `tests/test_sandbox.py`.
+Arquivos: `src/zencode_sandbox.py` (novo), `src/zen_lane.py`, `src/ouc_firewall.py`,
+`src/warp_keeper.py`, `src/doctor.py`, `src/zencode_setup.py`, `tests/test_sandbox.py`.
 
 - Corrigir `creationflags` no Linux em `tor_manager.py` e `account_pool.py`.
 - `sandbox_supported()`: valida `bwrap`, `--unshare-net --unshare-pid` e userns.
@@ -78,22 +78,22 @@ Arquivos: `src/kore_sandbox.py` (novo), `src/zen_lane.py`, `src/ouc_firewall.py`
 
 ### Fase 3 — Desktop, shim e autostart
 
-Arquivos: `kore_shim/opencode-desktop-kore.sh`, `kore_shim/main.js`,
-`src/kore_setup.py`, `src/kore_common.py`, `src/kore_asar.py`, `flake.nix`.
+Arquivos: `zencode_shim/opencode-desktop-zencode.sh`, `zencode_shim/main.js`,
+`src/zencode_setup.py`, `src/zencode_common.py`, `src/zencode_asar.py`, `flake.nix`.
 
-- Launcher prefere `KORE_DESKTOP_ENTRY`/`KORE_REAL_APP`; usa o wrapper `opencode2-desktop`
+- Launcher prefere `ZENCODE_DESKTOP_ENTRY`/`ZENCODE_REAL_APP`; usa o wrapper `opencode2-desktop`
   como entry e passa o shim como app path, sem `grep` de store paths.
 - Exportar `HTTP_PROXY`/`HTTPS_PROXY`/`NO_PROXY` para `127.0.0.1:41987`.
-- Sandbox do desktop opt-in (`KORE_SANDBOX_DESKTOP=1`), com fallback env-only.
-- `daemon_launch_command()` prefere o wrapper `kore-daemon` estável do perfil.
+- Sandbox do desktop opt-in (`ZENCODE_SANDBOX_DESKTOP=1`), com fallback env-only.
+- `daemon_launch_command()` prefere o wrapper `zencode-daemon` estável do perfil.
 - Autostart XDG aponta para comando estável; doctor avisa sobre path transitório de `nix run`.
-- `kore_asar._electron_bin`/`_ensure_shadow` usam `KORE_DESKTOP_ENTRY`.
-- Critério: `nix run .#` e `nix run .#opencode-desktop-kore` abrem o app sem sudo.
+- `zencode_asar._electron_bin`/`_ensure_shadow` usam `ZENCODE_DESKTOP_ENTRY`.
+- Critério: `nix run .#` e `nix run .#opencode-desktop-zencode` abrem o app sem sudo.
 
 ### Fase 4 — Simplificação e qualidade
 
-Arquivos: `src/ouc_common.py`, `src/kore_asar.py`, `kore_shim/main.js`,
-`src/kore_loader.js` (novo template), `src/doctor.py`, `src/zen_lane.py`, `tests/`.
+Arquivos: `src/ouc_common.py`, `src/zencode_asar.py`, `zencode_shim/main.js`,
+`src/zencode_loader.js` (novo template), `src/doctor.py`, `src/zen_lane.py`, `tests/`.
 
 - Consolidar o loader JS em uma única fonte usada pelo patch e pelo shim.
 - Simplificar `_find_opencode_desktop_linux` com lista única e helper de validação.
@@ -109,7 +109,7 @@ Arquivos: `README.md`, `docs/linux-nixos.md`, `CHANGELOG.md`.
 - README NixOS sem `pip`; `nix profile install` para persistência; `nix run` é efêmero.
 - Explicar llm-agents/cache, sandbox rootless, userns, DNS e fallback.
 - Manter instruções Windows.
-- `CHANGELOG` com crédito ao autor do port Linux/NixOS e ao projeto Kore original.
+- `CHANGELOG` com crédito ao autor do port Linux/NixOS e ao projeto ZenCode original.
 - Critério: documentação reproduzível em máquina limpa, sem sudo.
 
 ## Dependências
@@ -140,9 +140,9 @@ Arquivos: `README.md`, `docs/linux-nixos.md`, `CHANGELOG.md`.
 ## Critérios de sucesso
 
 - [ ] `nix build .#` e `nix flake check` passam usando cache, sem compilar Python/C/Node.
-- [ ] `kore-doctor` no Linux reporta bwrap/userns, desktop do llm-agents, proxy e autostart.
+- [ ] `zencode-doctor` no Linux reporta bwrap/userns, desktop do llm-agents, proxy e autostart.
 - [ ] Killswitch ativo: CLI em `bwrap`, conexão direta falha, proxy funciona, sem sudo/iptables.
-- [ ] Desktop abre com a UI do Kore e o CLI embutido herda o proxy.
+- [ ] Desktop abre com a UI do ZenCode e o CLI embutido herda o proxy.
 - [ ] Testes atuais e novos passam.
 - [ ] Doctor sem comandos Windows no Linux.
 - [ ] README sem `pip` no NixOS e com instalação persistente sem sudo.

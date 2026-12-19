@@ -2,24 +2,24 @@
 
 Execute os comandos a partir da raiz do repositório. Os scripts de build também
 resolvem os caminhos pelo local do próprio arquivo, sem depender do diretório
-atual. `build_kore.sh` e `build_kore.ps1` são atalhos para as implementações abaixo.
+atual. `build_zencode.sh` e `build_zencode.ps1` são atalhos para as implementações abaixo.
 
 | Finalidade | Comando |
 | --- | --- |
-| Backend + desktop + AppImage Linux | `bash build_kore.sh` |
-| Apenas backend Linux | `bash build_kore.sh --backend-only` |
-| Build Windows | `./build_kore.ps1` |
+| Backend + desktop + AppImage Linux | `bash build_zencode.sh` |
+| Apenas backend Linux | `bash build_zencode.sh --backend-only` |
+| Build Windows | `./build_zencode.ps1` |
 | Validar versão e notas de release | `python3 scripts/release/metadata.py` |
 | Preparar versões para build de release | `python3 scripts/release/metadata.py --prepare-build` |
 | Obter usque Windows verificado | `python3 scripts/release/prepare_usque.py` |
 | Verificar binários Android (ELF + SHA-256) | `python3 scripts/release/verify.py android` |
-| Instalar/gerenciar Kore Mobile no Termux | `bash scripts/termux/install.sh`; depois `kore-mobile start` |
+| Instalar/gerenciar ZenCode Mobile no Termux | `bash scripts/termux/install.sh`; depois `zencode-mobile start` |
 | Regenerar ícones PWA | `python3 scripts/build_mobile_icons.py` |
 | Preparar ZIP e manifesto Windows | `./scripts/release/windows.ps1 -Version 1.0.15` |
 | Verificar instalador Windows | `./scripts/verify/windows.ps1` |
 | Analisar trace | `python3 scripts/performance/trace_report.py Trace.json --out report.json` |
 
-Os scripts em `scripts/termux/` são específicos do Termux/Android (`#!/data/data/com.termux/files/usr/bin/sh`). `install.sh` cria o link `$PREFIX/bin/kore-mobile`, valida os binários arm64 de `assets/` e imprime os próximos passos; `kore-mobile` delega para `src/kore_mobile.py`. Os atalhos `start.sh`, `stop.sh`, `status.sh`, `open.sh`, `run.sh` e `autostart.sh` chamam o mesmo CLI sem depender do link instalado. Consulte [Kore Mobile no Termux](../docs/TERMUX.md).
+Os scripts em `scripts/termux/` são específicos do Termux/Android (`#!/data/data/com.termux/files/usr/bin/sh`). `install.sh` cria o link `$PREFIX/bin/zencode-mobile`, valida os binários arm64 de `assets/` e imprime os próximos passos; `zencode-mobile` delega para `src/zencode_mobile.py`. Os atalhos `start.sh`, `stop.sh`, `status.sh`, `open.sh`, `run.sh` e `autostart.sh` chamam o mesmo CLI sem depender do link instalado. Consulte [ZenCode Mobile no Termux](../docs/TERMUX.md).
 
 Os builds Linux executam `tests/common` e `tests/linux`; `--skip-tests` omite
 essa etapa. No Windows, o Actions executa `tests/common` e `tests/windows` antes
@@ -36,10 +36,10 @@ em `build/`.
 Os scripts não ativam Flox nem instalam pacotes. Usam ferramentas do `PATH` e o
 Python de `PYTHON` (quando definido). As particularidades Flox estão somente em
 `.flox/env/manifest.toml`. Pode-se usar esse ambiente com
-`flox activate -- bash build_kore.sh` ou fornecer as dependências por outro meio.
+`flox activate -- bash build_zencode.sh` ou fornecer as dependências por outro meio.
 Veja [dependências e limites do AppImage](../docs/build/appimage.md).
 
 O workflow de [releases automáticas](../docs/build/releases.md) usa
 [release/CHANGELOGS.json](release/CHANGELOGS.json) para a versão e o Markdown,
 chama os builds existentes e publica os dois artefatos juntos. Para escrever as
-notas, use a skill [kore-changelog](../.agents/skills/kore-changelog/SKILL.md).
+notas, use a skill [zencode-changelog](../.agents/skills/zencode-changelog/SKILL.md).

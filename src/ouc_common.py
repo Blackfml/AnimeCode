@@ -16,18 +16,18 @@ import urllib.request
 from pathlib import Path
 from typing import Iterator
 
-from kore_platform import (
+from zencode_platform import (
     IS_ANDROID,
     IS_TERMUX,
-    kore_data_home,
+    zencode_data_home,
     opencode_data_dir,
     opencode_db_path as _platform_opencode_db_path,
 )
 
-APP_NAME = "kore"
+APP_NAME = "zencode"
 VERSION = "1.0.0"
-BRAND = "Kore"
-OLD_BRAND = "kore_legacy"
+BRAND = "ZenCode"
+OLD_BRAND = "zencode_legacy"
 CREATE_NO_WINDOW = 0x08000000
 IS_WINDOWS = sys.platform == "win32"
 IS_LINUX = sys.platform.startswith("linux")
@@ -38,7 +38,7 @@ if IS_WINDOWS:
     LOCAL_APPDATA = Path(os.environ.get("LOCALAPPDATA", Path.home() / "AppData" / "Local"))
 else:
     # XDG data home (~/.local/share): where the Linux version keeps its state, like %LOCALAPPDATA% on Windows.
-    LOCAL_APPDATA = kore_data_home()
+    LOCAL_APPDATA = zencode_data_home()
 DEST_DIR = LOCAL_APPDATA / BRAND
 OLD_DEST_DIR = LOCAL_APPDATA / OLD_BRAND
 SCRIPTS_DIR = DEST_DIR / "scripts"
@@ -68,17 +68,17 @@ def opencode_db_path() -> Path:
     """OpenCode's chat database (most recent opencode*.db in the active data dir)."""
     return _platform_opencode_db_path()
 
-TASK_KEEPER = "Kore-Keeper"
-TASK_GUARD = "Kore-Guard"
-MUTEX_KEEPER = "Kore-Keeper"
-MUTEX_GUARD = "Kore-Guard"
-MUTEX_ROTATE = "Kore-Rotate"
-FW_RULE_PREFIX = "KORE_LEAKGUARD_"
-OLD_TASK_KEEPER = "KoreLegacy-Keeper"
-OLD_TASK_GUARD = "KoreLegacy-Guard"
-OLD_MUTEX_KEEPER = "KoreLegacy-Keeper"
-OLD_MUTEX_GUARD = "KoreLegacy-Guard"
-OLD_FW_RULE_PREFIX = "KORELEGACY_LEAKGUARD_"
+TASK_KEEPER = "ZenCode-Keeper"
+TASK_GUARD = "ZenCode-Guard"
+MUTEX_KEEPER = "ZenCode-Keeper"
+MUTEX_GUARD = "ZenCode-Guard"
+MUTEX_ROTATE = "ZenCode-Rotate"
+FW_RULE_PREFIX = "ZENCODE_LEAKGUARD_"
+OLD_TASK_KEEPER = "ZenCodeLegacy-Keeper"
+OLD_TASK_GUARD = "ZenCodeLegacy-Guard"
+OLD_MUTEX_KEEPER = "ZenCodeLegacy-Keeper"
+OLD_MUTEX_GUARD = "ZenCodeLegacy-Guard"
+OLD_FW_RULE_PREFIX = "ZENCODELEGACY_LEAKGUARD_"
 SERVICE_PROXY_PORT = int(os.environ.get("OUC_SERVICE_PROXY_PORT", "41987"))
 
 if IS_WINDOWS:
@@ -184,8 +184,8 @@ def find_warp_cli() -> str | None:
 
 
 def find_opencode_cli() -> str | None:
-    from kore_common import find_kore_cli
-    return find_kore_cli()
+    from zencode_common import find_zencode_cli
+    return find_zencode_cli()
 
 
 def _is_desktop_exe(exe: str) -> bool:
@@ -198,14 +198,14 @@ def _is_desktop_exe(exe: str) -> bool:
 
 
 def find_opencode_desktop(skip_shadow: bool = False) -> str | None:
-    from kore_common import find_opencode_desktop as find_desktop
+    from zencode_common import find_opencode_desktop as find_desktop
     target = find_desktop(skip_shadow=skip_shadow)
     return str(target) if target else None
 
 
-# Kore's own launcher for the read-only (nix) case: an electron wrapper pointing at a patched
-# shadow copy of app.asar under DEST_DIR/desktop (see kore_asar._shadow_patch).
-SHADOW_DESKTOP_LAUNCHER = DEST_DIR / "bin" / "opencode-desktop-kore"
+# ZenCode's own launcher for the read-only (nix) case: an electron wrapper pointing at a patched
+# shadow copy of app.asar under DEST_DIR/desktop (see zencode_asar._shadow_patch).
+SHADOW_DESKTOP_LAUNCHER = DEST_DIR / "bin" / "opencode-desktop-zencode"
 SHADOW_ASAR = DEST_DIR / "desktop" / "resources" / "app.asar"
 
 

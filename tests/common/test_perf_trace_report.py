@@ -20,7 +20,7 @@ def _call(name: str, start: int, dur: int, line: int = 1, token: str = "") -> di
         "args": {
             "data": {
                 "functionName": name,
-                "url": f"/kore.js?t={token}" if token else "/kore.js",
+                "url": f"/zencode.js?t={token}" if token else "/zencode.js",
                 "lineNumber": line,
             }
         },
@@ -45,8 +45,8 @@ def _events() -> list[dict]:
                 "data": {
                     "cpuProfile": {
                         "nodes": [
-                            {"id": 1, "callFrame": {"functionName": "glitchShape", "url": "/kore.js"}, "hitCount": 50},
-                            {"id": 2, "callFrame": {"functionName": "step", "url": "/kore.js"}, "hitCount": 30},
+                            {"id": 1, "callFrame": {"functionName": "glitchShape", "url": "/zencode.js"}, "hitCount": 50},
+                            {"id": 2, "callFrame": {"functionName": "step", "url": "/zencode.js"}, "hitCount": 30},
                         ],
                         "samples": [1, 2],
                     }
@@ -70,7 +70,7 @@ def test_analyze_summarizes_long_tasks_rendering_and_hotspots() -> None:
     assert step["calls"] == 2
     assert step["total_ms"] == 15
     # O cache-buster do loader nao pode dividir o mesmo hotspot em dois.
-    assert step["url"] == "/kore.js"
+    assert step["url"] == "/zencode.js"
 
     top = result["self_time"][0]
     assert top["function"] == "glitchShape"
@@ -83,7 +83,7 @@ def test_format_report_is_human_readable() -> None:
     assert "Trace-test.json" in text
     assert "long tasks: 1" in text
     assert "glitchShape" in text
-    assert "step @ kore.js:42" in text
+    assert "step @ zencode.js:42" in text
 
 
 def test_compare_shows_directional_delta() -> None:

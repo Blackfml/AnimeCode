@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Converte um trace do DevTools em um relatorio comparavel (Chrome Trace Event).
 
-O Kore ja coleta traces pelo DevTools, mas o resultado so vivia em prosa. Aqui
+O ZenCode ja coleta traces pelo DevTools, mas o resultado so vivia em prosa. Aqui
 a medicao vira um artefato: um JSON com os mesmos eixos que o app-lab do terax
 usa (long tasks, tempo de JS, layout/style/paint, self time do CPU profile).
 
@@ -55,7 +55,7 @@ def _hotspot_key(data: dict[str, Any]) -> tuple[str, str, int] | None:
     if not isinstance(name, str):
         name = "(anonymous)"
     url = str(data.get("url") or "")
-    # /kore.js?t=token muda a cada reload; o cache-buster nao e identidade.
+    # /zencode.js?t=token muda a cada reload; o cache-buster nao e identidade.
     url = url.split("?", 1)[0]
     line = data.get("lineNumber", 0)
     line = line if isinstance(line, int) else 0

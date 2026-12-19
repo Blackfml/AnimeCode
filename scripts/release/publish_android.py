@@ -27,7 +27,7 @@ from scripts.release.metadata import load_release
 
 CHANGELOG_PATH = ROOT / "scripts/release/CHANGELOGS.json"
 DEFAULT_REPO = "Blackfml/AnimeCode"
-DEFAULT_APK = ROOT / "dist/AnimeCode.apk"
+DEFAULT_APK = ROOT / "dist/ZenCode.apk"
 API = "https://api.github.com"
 UPLOAD_CHUNK = 256 * 1024
 
@@ -55,7 +55,7 @@ def _version_pattern(path: Path, pattern: str) -> str:
 
 
 def _validate_versions(version: str) -> None:
-    common = _version_pattern(ROOT / "src/kore_common.py", r'^VERSION = "([^"]+)"$')
+    common = _version_pattern(ROOT / "src/zencode_common.py", r'^VERSION = "([^"]+)"$')
     build_name = _version_pattern(
         ROOT / "packaging/android/build_apk.py", r'^VERSION_NAME = "([^"]+)"$'
     )
@@ -66,7 +66,7 @@ def _validate_versions(version: str) -> None:
     manifest_name = re.search(r'android:versionName="([^"]+)"', manifest)
     manifest_code = re.search(r'android:versionCode="([0-9]+)"', manifest)
     values = {
-        "src/kore_common.py": common,
+        "src/zencode_common.py": common,
         "packaging/android/build_apk.py VERSION_NAME": build_name,
         "AndroidManifest.xml versionName": manifest_name.group(1) if manifest_name else "",
     }
@@ -138,7 +138,7 @@ def _api(
         "Authorization": f"Bearer {token}",
         "Accept": "application/vnd.github+json",
         "X-GitHub-Api-Version": "2022-11-28",
-        "User-Agent": "AnimeCode-publisher",
+        "User-Agent": "ZenCode-publisher",
     }
     if body is not None:
         headers["Content-Type"] = "application/json"
@@ -220,7 +220,7 @@ def _upload_once(
         connection.putheader("Authorization", f"Bearer {token}")
         connection.putheader("Accept", "application/vnd.github+json")
         connection.putheader("X-GitHub-Api-Version", "2022-11-28")
-        connection.putheader("User-Agent", "AnimeCode-publisher")
+        connection.putheader("User-Agent", "ZenCode-publisher")
         connection.putheader("Content-Type", content_type)
         connection.putheader("Content-Length", str(path.stat().st_size))
         connection.endheaders()
@@ -261,7 +261,7 @@ def _upload_asset(
     upload_url = str(release.get("upload_url") or "")
     if not upload_url:
         raise RuntimeError("Release sem upload_url.")
-    attempts = int(os.environ.get("KORE_UPLOAD_ATTEMPTS") or 5)
+    attempts = int(os.environ.get("ZENCODE_UPLOAD_ATTEMPTS") or 5)
     for attempt in range(1, attempts + 1):
         print(f"Enviando {name} ({path.stat().st_size} bytes), tentativa {attempt}/{attempts}…", flush=True)
         try:
@@ -305,7 +305,7 @@ def _ensure_release(
     token: str,
 ) -> tuple[dict[str, Any], bool]:
     existing = _find_release(repo, tag, token)
-    title = f"AnimeCode {version}"
+    title = f"ZenCode {version}"
     if existing is not None:
         if not existing.get("draft"):
             return existing, False
@@ -359,8 +359,8 @@ def _write_manifest(version: str, url: str, sha256: str, size: int, notes: str, 
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Publica o APK do AnimeCode como release do GitHub.")
-    parser.add_argument("--repo", default=os.environ.get("KORE_RELEASE_REPO") or DEFAULT_REPO)
+    parser = argparse.ArgumentParser(description="Publica o APK do ZenCode como release do GitHub.")
+    parser.add_argument("--repo", default=os.environ.get("ZENCODE_RELEASE_REPO") or DEFAULT_REPO)
     parser.add_argument("--apk", type=Path, default=DEFAULT_APK)
     parser.add_argument("--tag")
     parser.add_argument("--build", action="store_true", help="Compila o APK antes de publicar")
@@ -381,7 +381,7 @@ def main() -> int:
         raise SystemExit(f"APK não encontrado: {apk}. Use --build ou compile primeiro.")
     _apk_badging(apk, version, _version_pattern(ROOT / "packaging/android/build_apk.py", r"^VERSION_CODE = ([0-9]+)$"))
     sha256 = _sha256_file(apk)
-    apk_name = f"AnimeCode-{version}.apk"
+    apk_name = f"ZenCode-{version}.apk"
     checksum_name = f"{apk_name}.sha256"
     checksum_path = _write_checksum(apk, apk_name, sha256)
     size = apk.stat().st_size
@@ -427,7 +427,7 @@ def main() -> int:
         "application/vnd.android.package-archive",
         sha256,
         token,
-        float(os.environ.get("KORE_UPLOAD_TIMEOUT") or 900),
+        float(os.environ.get("ZENCODE_UPLOAD_TIMEOUT") or 900),
     )
     refreshed = _find_release(args.repo, tag, token)
     if refreshed is None:

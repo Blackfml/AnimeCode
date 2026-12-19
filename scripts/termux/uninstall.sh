@@ -2,5 +2,5 @@
 set -eu
 
 prefix="${PREFIX:-/data/data/com.termux/files/usr}"
-rm -f "$prefix/bin/kore-mobile" "$HOME/.termux/boot/kore-mobile"
-echo "Launcher e hook de boot removidos. Dados preservados em ~/.local/share/Kore e no diretório do OpenCode."
+rm -f "$prefix/bin/zencode-mobile" "$HOME/.termux/boot/zencode-mobile"
+echo "Launcher e hook de boot removidos. Dados preservados em ~/.local/share/ZenCode e no diretório do OpenCode."

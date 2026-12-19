@@ -46,7 +46,7 @@ public final class CrashLogger {
 
     public static void write(Context context, String header, Throwable error) {
         StringBuilder out = new StringBuilder();
-        out.append("AnimeCode crash report\n");
+        out.append("ZenCode crash report\n");
         out.append("Time: ").append(new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(new Date())).append('\n');
         out.append("Android: ").append(Build.VERSION.RELEASE).append(" (SDK ").append(Build.VERSION.SDK_INT).append(")\n");
         out.append("Device: ").append(Build.MANUFACTURER).append(' ').append(Build.MODEL).append('\n');
@@ -56,7 +56,7 @@ public final class CrashLogger {
             error.printStackTrace(new PrintWriter(writer));
             out.append(writer.toString());
         }
-        publish(context, "AnimeCode-crash.txt", "text/plain", out.toString());
+        publish(context, "ZenCode-crash.txt", "text/plain", out.toString());
     }
 
     public static void publish(Context context, String name, String mime, String text) {

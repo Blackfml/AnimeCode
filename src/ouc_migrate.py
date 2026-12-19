@@ -22,7 +22,7 @@ SKIP = {'scripts', 'bin', 'logs', 'webview_cache', 'update', 'rank', 'reports', 
 
 
 def normalize_renderer(html: str) -> str:
-    """Remove previous branding and helper scripts before installing Kore's own."""
+    """Remove previous branding and helper scripts before installing ZenCode's own."""
     html = re.sub(r'<style id="(?:openhop|opennexus)-wordmark">.*?</style>\s*', '', html, flags=re.S)
     return re.sub(r'<script id="(?:openhop|opennexus)-extras"[^>]*>.*?</script>\s*', '', html, flags=re.S)
 
@@ -156,9 +156,9 @@ def migrate() -> dict:
 
 
 def migrate_legacy_egress_from_settings() -> bool:
-    """One-time migration of legacy egress_mode/warp_scope from Kore/settings.json to lane/egress_mode.json."""
+    """One-time migration of legacy egress_mode/warp_scope from ZenCode/settings.json to lane/egress_mode.json."""
     try:
-        from kore_common import SETTINGS_FILE
+        from zencode_common import SETTINGS_FILE
         import proxy_chain
         if proxy_chain.EGRESS_CONFIG_FILE.is_file() or not SETTINGS_FILE.is_file():
             return False

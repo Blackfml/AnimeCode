@@ -8,17 +8,21 @@ import android.content.ActivityNotFoundException;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
+import android.content.ContentValues;
 import android.content.IntentFilter;
 import android.content.pm.PackageManager;
 import android.database.Cursor;
 import android.graphics.Color;
+import android.media.MediaScannerConnection;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
 import android.os.Handler;
 import android.os.Looper;
+import android.provider.MediaStore;
 import android.provider.Settings;
+import android.util.Base64;
 import android.util.Log;
 import android.view.View;
 import android.view.ViewGroup;
@@ -40,7 +44,9 @@ import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
 import java.io.File;
+import java.io.FileOutputStream;
 import java.io.InputStream;
+import java.io.OutputStream;
 import java.io.PrintWriter;
 import java.io.RandomAccessFile;
 import java.io.StringWriter;
@@ -56,7 +62,7 @@ public class MainActivity extends Activity {
     private static final long STARTUP_HINT_DELAY_MS = 45000L;
     private static final long PAGE_LOAD_TIMEOUT_MS = 15000L;
     private static final long PROXY_RECHECK_DELAY_MS = 500L;
-    private static final String TAG = "Kore";
+    private static final String TAG = "ZenCode";
 
     private WebView webView;
     private LinearLayout overlay;
@@ -73,6 +79,13 @@ public class MainActivity extends Activity {
     private volatile boolean proxyReady = false;
     private volatile boolean proxyChecking = false;
     private volatile boolean opencodeReady = false;
+    private final Object blobDownloadLock = new Object();
+    private OutputStream blobDownloadOut;
+    private Uri blobDownloadUri;
+    private File blobDownloadFile;
+    private String blobDownloadName;
+    private String blobDownloadMime;
+    private long blobDownloadBytes = 0L;
     private long pollStartedAt = 0L;
     private long tokenSeenAt = 0L;
     private long lastProxyDiagAt = 0L;
@@ -169,7 +182,7 @@ public class MainActivity extends Activity {
                                     }
                                 });
                             }
-                        }, "kore-proxy-check").start();
+                        }, "zencode-proxy-check").start();
                     } else {
                         handler.postDelayed(this, 300L);
                     }
@@ -177,7 +190,7 @@ public class MainActivity extends Activity {
                 }
                 setOverlay(connectingText());
                 String url = "http://127.0.0.1:" + RuntimeManager.MOBILE_PORT
-                        + "/__kore/login?t=" + Uri.encode(token);
+                        + "/__zencode/login?t=" + Uri.encode(token);
                 loadAttempt++;
                 lastLoadedUrl = url;
                 lastError = "";
@@ -190,12 +203,12 @@ public class MainActivity extends Activity {
                 webView.loadUrl(url);
                 return;
             }
-            String status = KoreService.getStatus();
-            setOverlay(status != null ? status : "Iniciando AnimeCode...");
+            String status = ZenCodeService.getStatus();
+            setOverlay(status != null ? status : "Iniciando ZenCode...");
             if (System.currentTimeMillis() - pollStartedAt > STARTUP_HINT_DELAY_MS) {
                 retryButton.setVisibility(View.VISIBLE);
                 diagButton.setVisibility(View.VISIBLE);
-                setOverlay("AnimeCode ainda está iniciando. Aguarde ou tente novamente.");
+                setOverlay("ZenCode ainda está iniciando. Aguarde ou tente novamente.");
             }
             handler.postDelayed(this, 500L);
         }
@@ -227,7 +240,7 @@ public class MainActivity extends Activity {
         view.setTextColor(Color.rgb(255, 120, 120));
         view.setTextSize(12f);
         view.setPadding(32, 64, 32, 32);
-        view.setText("AnimeCode falhou ao iniciar:\n\n" + trace.toString());
+        view.setText("ZenCode falhou ao iniciar:\n\n" + trace.toString());
         setContentView(view);
     }
 
@@ -263,7 +276,7 @@ public class MainActivity extends Activity {
         statusView.setTextSize(16f);
         statusView.setGravity(android.view.Gravity.CENTER);
         statusView.setPadding(0, 28, 0, 20);
-        statusView.setText("Iniciando AnimeCode...");
+        statusView.setText("Iniciando ZenCode...");
         overlay.addView(statusView, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
@@ -295,7 +308,7 @@ public class MainActivity extends Activity {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         setContentView(root);
 
-        startKoreService();
+        startZenCodeService();
         handler.post(pollRunnable);
     }
 
@@ -314,9 +327,9 @@ public class MainActivity extends Activity {
         settings.setBuiltInZoomControls(false);
         settings.setDisplayZoomControls(false);
         settings.setCacheMode(WebSettings.LOAD_DEFAULT);
-        settings.setUserAgentString(settings.getUserAgentString() + " AnimeCode/1.0");
+        settings.setUserAgentString(settings.getUserAgentString() + " ZenCode/1.0");
 
-        webView.addJavascriptInterface(new UpdateBridge(), "AnimeCodeNative");
+        webView.addJavascriptInterface(new UpdateBridge(), "ZenCodeNative");
         webView.setDownloadListener(new android.webkit.DownloadListener() {
             @Override
             public void onDownloadStart(String url, String userAgent, String contentDisposition,
@@ -338,7 +351,7 @@ public class MainActivity extends Activity {
                 }
                 filename = filename.replaceAll("[\\\\/:*?\"<>|\\p{Cntrl}]", "_").trim();
                 if (filename.isEmpty() || ".".equals(filename) || "..".equals(filename)) {
-                    filename = "animecode-download";
+                    filename = "zencode-download";
                 }
                 try {
                     DownloadManager dm = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
@@ -492,16 +505,16 @@ public class MainActivity extends Activity {
 
     private String connectingText() {
         if (consecutiveFailures >= 2 && lastError != null && !lastError.isEmpty()) {
-            return "Conectando ao AnimeCode... (" + lastError + ")";
+            return "Conectando ao ZenCode... (" + lastError + ")";
         }
         if (tokenSeenAt > 0L && !opencodeReady) {
             return "Iniciando o OpenCode...";
         }
-        return "Conectando ao AnimeCode...";
+        return "Conectando ao ZenCode...";
     }
 
-    private void startKoreService() {
-        Intent service = new Intent(this, KoreService.class);
+    private void startZenCodeService() {
+        Intent service = new Intent(this, ZenCodeService.class);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             startForegroundService(service);
         } else {
@@ -541,8 +554,8 @@ public class MainActivity extends Activity {
         consecutiveFailures = 0;
         lastError = "";
         lastLoadedUrl = "";
-        startKoreService();
-        resetPoll("Iniciando AnimeCode...");
+        startZenCodeService();
+        resetPoll("Iniciando ZenCode...");
     }
 
     private void diag(String message) {
@@ -563,22 +576,22 @@ public class MainActivity extends Activity {
             @Override
             public void run() {
                 final String report = buildReport();
-                CrashLogger.publish(MainActivity.this, "AnimeCode-debug.txt", "text/plain", report);
+                CrashLogger.publish(MainActivity.this, "ZenCode-debug.txt", "text/plain", report);
                 handler.post(new Runnable() {
                     @Override
                     public void run() {
                         Toast.makeText(MainActivity.this,
-                                "Diagnóstico salvo em Download/AnimeCode-debug.txt",
+                                "Diagnóstico salvo em Download/ZenCode-debug.txt",
                                 Toast.LENGTH_LONG).show();
                     }
                 });
             }
-        }, "kore-diag").start();
+        }, "zencode-diag").start();
     }
 
     private String buildReport() {
         StringBuilder out = new StringBuilder();
-        out.append("AnimeCode Mobile diagnostics\n");
+        out.append("ZenCode Mobile diagnostics\n");
         out.append("Time: ").append(new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US)
                 .format(new Date())).append('\n');
         out.append("Android: ").append(Build.VERSION.RELEASE).append(" (SDK ")
@@ -598,7 +611,7 @@ public class MainActivity extends Activity {
                 .append(" size=").append(tokenFile.length()).append('\n');
         out.append("Proxy up: ").append(RuntimeManager.isProxyUp())
                 .append(" | OpenCode ready: ").append(opencodeReady).append('\n');
-        out.append("Service status: ").append(KoreService.getStatus()).append('\n');
+        out.append("Service status: ").append(ZenCodeService.getStatus()).append('\n');
         out.append("State: pageShown=").append(pageShown)
                 .append(" loadingPage=").append(loadingPage)
                 .append(" loadFailed=").append(loadFailed)
@@ -687,7 +700,7 @@ public class MainActivity extends Activity {
         storageDialogShown = true;
         new AlertDialog.Builder(this)
                 .setTitle("Acesso à memória interna")
-                .setMessage("O AnimeCode precisa de acesso à memória do celular para criar, abrir e salvar arquivos e pastas em /storage/emulated/0 (Download, Documentos, Imagens etc.).")
+                .setMessage("O ZenCode precisa de acesso à memória do celular para criar, abrir e salvar arquivos e pastas em /storage/emulated/0 (Download, Documentos, Imagens etc.).")
                 .setPositiveButton("Permitir", new android.content.DialogInterface.OnClickListener() {
                     @Override
                     public void onClick(android.content.DialogInterface dialog, int which) {
@@ -766,7 +779,7 @@ public class MainActivity extends Activity {
         }
         if (webView != null) {
             webView.stopLoading();
-            webView.removeJavascriptInterface("AnimeCodeNative");
+            webView.removeJavascriptInterface("ZenCodeNative");
             webView.destroy();
         }
         super.onDestroy();
@@ -792,7 +805,7 @@ public class MainActivity extends Activity {
                     public void run() {
                         finishUpdateDownload(id);
                     }
-                }, "kore-update").start();
+                }, "zencode-update").start();
             }
         };
         IntentFilter filter = new IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE);
@@ -803,7 +816,157 @@ public class MainActivity extends Activity {
         }
     }
 
+    private void cleanupBlobDownloadLocked(boolean success) {
+        OutputStream out = blobDownloadOut;
+        blobDownloadOut = null;
+        if (out != null) {
+            try {
+                if (success) {
+                    out.flush();
+                }
+                out.close();
+            } catch (Throwable ignored) {
+            }
+        }
+        Uri uri = blobDownloadUri;
+        File file = blobDownloadFile;
+        String mime = blobDownloadMime;
+        blobDownloadUri = null;
+        blobDownloadFile = null;
+        blobDownloadName = null;
+        blobDownloadMime = null;
+        blobDownloadBytes = 0L;
+        if (uri != null) {
+            if (success && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                try {
+                    ContentValues values = new ContentValues();
+                    values.put(MediaStore.MediaColumns.IS_PENDING, 0);
+                    getContentResolver().update(uri, values, null, null);
+                } catch (Throwable ignored) {
+                }
+            } else if (!success) {
+                try {
+                    getContentResolver().delete(uri, null, null);
+                } catch (Throwable ignored) {
+                }
+            }
+        } else if (file != null) {
+            if (success) {
+                try {
+                    MediaScannerConnection.scanFile(getApplicationContext(),
+                            new String[] { file.getAbsolutePath() },
+                            new String[] { mime == null ? "application/octet-stream" : mime }, null);
+                } catch (Throwable ignored) {
+                }
+            } else {
+                try {
+                    file.delete();
+                } catch (Throwable ignored) {
+                }
+            }
+        }
+    }
+
     private class UpdateBridge {
+        @JavascriptInterface
+        public String beginBlobDownload(String filename, String mimeType) {
+            String clean = filename == null ? "" : filename;
+            clean = clean.replaceAll("[\\\\/:*?\"<>|\\p{Cntrl}]", "_").trim();
+            if (clean.isEmpty() || ".".equals(clean) || "..".equals(clean)) {
+                clean = "zencode-download";
+            }
+            if (clean.length() > 140) {
+                clean = clean.substring(0, 140);
+            }
+            String mime = mimeType == null ? "" : mimeType.trim();
+            if (mime.isEmpty()) {
+                mime = "application/octet-stream";
+            }
+            synchronized (blobDownloadLock) {
+                if (blobDownloadOut != null) {
+                    return "ERR:já existe um download em andamento.";
+                }
+                try {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                        ContentValues values = new ContentValues();
+                        values.put(MediaStore.MediaColumns.DISPLAY_NAME, clean);
+                        values.put(MediaStore.MediaColumns.MIME_TYPE, mime);
+                        values.put(MediaStore.MediaColumns.IS_PENDING, 1);
+                        Uri uri = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
+                        if (uri == null) {
+                            return "ERR:não foi possível criar o arquivo em Downloads.";
+                        }
+                        OutputStream out = getContentResolver().openOutputStream(uri);
+                        if (out == null) {
+                            try {
+                                getContentResolver().delete(uri, null, null);
+                            } catch (Throwable ignored) {
+                            }
+                            return "ERR:não foi possível abrir o arquivo em Downloads.";
+                        }
+                        blobDownloadUri = uri;
+                        blobDownloadFile = null;
+                        blobDownloadOut = out;
+                    } else {
+                        File dir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS);
+                        if (!dir.exists() && !dir.mkdirs()) {
+                            return "ERR:não foi possível acessar Downloads.";
+                        }
+                        File file = new File(dir, clean);
+                        blobDownloadFile = file;
+                        blobDownloadUri = null;
+                        blobDownloadOut = new FileOutputStream(file);
+                    }
+                    blobDownloadName = clean;
+                    blobDownloadMime = mime;
+                    blobDownloadBytes = 0L;
+                    return "OK:" + clean;
+                } catch (Throwable error) {
+                    cleanupBlobDownloadLocked(false);
+                    return "ERR:" + error.getMessage();
+                }
+            }
+        }
+
+        @JavascriptInterface
+        public String appendBlobChunk(String base64Chunk) {
+            synchronized (blobDownloadLock) {
+                if (blobDownloadOut == null) {
+                    return "ERR:nenhum download ativo.";
+                }
+                try {
+                    byte[] raw = Base64.decode(base64Chunk == null ? "" : base64Chunk, Base64.DEFAULT);
+                    blobDownloadOut.write(raw);
+                    blobDownloadBytes += raw.length;
+                    return "OK:" + blobDownloadBytes;
+                } catch (Throwable error) {
+                    cleanupBlobDownloadLocked(false);
+                    return "ERR:" + error.getMessage();
+                }
+            }
+        }
+
+        @JavascriptInterface
+        public String finishBlobDownload() {
+            synchronized (blobDownloadLock) {
+                if (blobDownloadOut == null) {
+                    return "ERR:nenhum download ativo.";
+                }
+                String name = blobDownloadName;
+                long bytes = blobDownloadBytes;
+                cleanupBlobDownloadLocked(true);
+                return "OK:" + name + ":" + bytes;
+            }
+        }
+
+        @JavascriptInterface
+        public String cancelBlobDownload() {
+            synchronized (blobDownloadLock) {
+                cleanupBlobDownloadLocked(false);
+                return "OK";
+            }
+        }
+
         @JavascriptInterface
         public String downloadUpdate(String url, String version, String sha256) {
             if (url == null || !(url.startsWith("https://") || url.startsWith("http://"))
@@ -817,7 +980,7 @@ public class MainActivity extends Activity {
             if (cleanVersion.isEmpty()) {
                 cleanVersion = "update";
             }
-            String filename = "AnimeCode-" + cleanVersion + ".apk";
+            String filename = "ZenCode-" + cleanVersion + ".apk";
             try {
                 File existing = new File(
                         Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
@@ -829,7 +992,7 @@ public class MainActivity extends Activity {
                     } catch (Throwable ignored) {
                     }
                     if (!removed) {
-                        filename = "AnimeCode-" + cleanVersion + "-"
+                        filename = "ZenCode-" + cleanVersion + "-"
                                 + System.currentTimeMillis() + ".apk";
                     }
                 }
@@ -839,8 +1002,8 @@ public class MainActivity extends Activity {
                     return updateStatus;
                 }
                 DownloadManager.Request request = new DownloadManager.Request(Uri.parse(url));
-                request.setTitle("AnimeCode " + cleanVersion);
-                request.setDescription("Baixando atualização do AnimeCode…");
+                request.setTitle("ZenCode " + cleanVersion);
+                request.setDescription("Baixando atualização do ZenCode…");
                 request.setNotificationVisibility(
                         DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
                 request.setMimeType("application/vnd.android.package-archive");
@@ -849,7 +1012,7 @@ public class MainActivity extends Activity {
                 pendingUpdateVersion = cleanVersion;
                 pendingUpdateSha = sha256 == null ? "" : sha256.trim().toLowerCase(Locale.US);
                 pendingUpdateId = dm.enqueue(request);
-                updateStatus = "Baixando AnimeCode " + cleanVersion + "…";
+                updateStatus = "Baixando ZenCode " + cleanVersion + "…";
                 return "Download iniciado: " + filename;
             } catch (Throwable error) {
                 updateStatus = "Falha ao iniciar download: " + error;
@@ -971,8 +1134,8 @@ public class MainActivity extends Activity {
     public void onBackPressed() {
         if (webView != null && pageShown) {
             webView.evaluateJavascript(
-                    "(function(){try{if(window.AnimeCode&&typeof window.AnimeCode.isOpen==='function'"
-                    + "&&window.AnimeCode.isOpen()){window.AnimeCode.close();return '1';}}catch(e){}"
+                    "(function(){try{if(window.ZenCode&&typeof window.ZenCode.isOpen==='function'"
+                    + "&&window.ZenCode.isOpen()){window.ZenCode.close();return '1';}}catch(e){}"
                     + "return '0';})()",
                     new ValueCallback<String>() {
                         @Override

@@ -29,7 +29,7 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
-from kore_common import brand_name
+from zencode_common import brand_name
 from ouc_common import DEST_DIR, GUARD_DIR, SERVICE_PROXY_PORT, find_opencode_cli, opencode_db_path
 
 # Enabled by default: OpenCode enforces free-tier limits per chat session ID AND per egress IP
@@ -484,7 +484,7 @@ def _new_title(title: str) -> str:
 
 def _local_opencode_api() -> tuple[str, str] | None:
     """Return the APK/mobile local OpenCode server base URL and Basic-auth password, when running there."""
-    raw_port = (os.environ.get("KORE_MOBILE_OPENCODE_PORT") or "").strip()
+    raw_port = (os.environ.get("ZENCODE_MOBILE_OPENCODE_PORT") or "").strip()
     if not raw_port:
         return None
     try:

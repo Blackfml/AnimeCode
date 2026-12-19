@@ -8,50 +8,49 @@ SRC = ROOT / "src"
 if str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
 
-import kore_common
-import kore_dev
-import kore_pkg
-import kore_ui_js
+import zencode_common
+import zencode_dev
+import zencode_pkg
+import zencode_ui_js
 import zen_proxy
 
 
 def test_brand_name_depends_on_platform(monkeypatch) -> None:
-    monkeypatch.setattr(kore_common, "IS_ANDROID", True)
-    assert kore_common.brand_name() == "AnimeCode"
-    monkeypatch.setattr(kore_common, "IS_ANDROID", False)
-    assert kore_common.brand_name() == "Kore"
+    monkeypatch.setattr(zencode_common, "IS_ANDROID", True)
+    assert zencode_common.brand_name() == "ZenCode"
+    monkeypatch.setattr(zencode_common, "IS_ANDROID", False)
+    assert zencode_common.brand_name() == "ZenCode"
 
 
-def test_mobile_backend_messages_use_animecode(monkeypatch) -> None:
-    monkeypatch.setattr(kore_common, "IS_ANDROID", True)
-    assert zen_proxy.no_real_ip_reason().startswith("AnimeCode:")
-    assert kore_dev.build_autofix_prompt({"category": "unknown", "summary": "x"}, "false").startswith(
-        "[AnimeCode Autofix"
+def test_mobile_backend_messages_use_zencode(monkeypatch) -> None:
+    monkeypatch.setattr(zencode_common, "IS_ANDROID", True)
+    assert zen_proxy.no_real_ip_reason().startswith("ZenCode:")
+    assert zencode_dev.build_autofix_prompt({"category": "unknown", "summary": "x"}, "false").startswith(
+        "[ZenCode Autofix"
     )
-    assert "AnimeCode" in kore_pkg.build_parser().description
-    assert "Kore" not in kore_pkg.build_parser().description
+    assert "ZenCode" in zencode_pkg.build_parser().description
 
 
-def test_desktop_backend_messages_keep_kore(monkeypatch) -> None:
-    monkeypatch.setattr(kore_common, "IS_ANDROID", False)
-    assert zen_proxy.no_real_ip_reason().startswith("Kore:")
-    assert kore_dev.build_autofix_prompt({"category": "unknown", "summary": "x"}, "false").startswith(
-        "[Kore Autofix"
+def test_desktop_backend_messages_keep_zencode(monkeypatch) -> None:
+    monkeypatch.setattr(zencode_common, "IS_ANDROID", False)
+    assert zen_proxy.no_real_ip_reason().startswith("ZenCode:")
+    assert zencode_dev.build_autofix_prompt({"category": "unknown", "summary": "x"}, "false").startswith(
+        "[ZenCode Autofix"
     )
-    assert "Kore" in kore_pkg.build_parser().description
+    assert "ZenCode" in zencode_pkg.build_parser().description
 
 
 def test_mobile_ui_uses_platform_brand() -> None:
-    ui = kore_ui_js._KORE_NATIVE_UI_JS
-    assert "const BRAND = window.__koreMobile ? 'AnimeCode' : 'Kore';" in ui
+    ui = zencode_ui_js._ZENCODE_NATIVE_UI_JS
+    assert "const BRAND = window.__zencodeMobile ? 'ZenCode' : 'ZenCode';" in ui
     assert "O ${BRAND} extrai arquivo/linha" in ui
-    assert "Configure um provider no AnimeCode." in ui
-    assert "Edite <span class=\"kr-mono\">~/.local/share/Kore/providers.json</span>." in ui
+    assert "Configure um provider no ZenCode." in ui
+    assert "Edite <span class=\"kr-mono\">~/.local/share/ZenCode/providers.json</span>." in ui
 
 
-def test_android_visible_labels_are_animecode() -> None:
+def test_android_visible_labels_are_zencode() -> None:
     strings = (ROOT / "packaging/android/res/values/strings.xml").read_text(encoding="utf-8")
-    assert '<string name="app_name">AnimeCode</string>' in strings
-    service = (ROOT / "packaging/android/src/com/kore/mobile/KoreService.java").read_text(encoding="utf-8")
-    assert 'setContentTitle("AnimeCode")' in service
-    assert 'new NotificationChannel(\n                        CHANNEL_ID, "AnimeCode"' in service
+    assert '<string name="app_name">ZenCode</string>' in strings
+    service = (ROOT / "packaging/android/src/com/kore/mobile/ZenCodeService.java").read_text(encoding="utf-8")
+    assert 'setContentTitle("ZenCode")' in service
+    assert 'new NotificationChannel(\n                        CHANNEL_ID, "ZenCode"' in service

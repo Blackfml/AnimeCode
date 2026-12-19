@@ -35,15 +35,15 @@ $workspace = Join-Path $root "Opencode\opencode-dev"
 $cli = Join-Path $workspace "packages\cli"
 $dist = Join-Path $root "dist"
 New-Item -ItemType Directory -Force -Path $dist | Out-Null
-$version = & $pyExe @pyPrefix -c "import sys; sys.path.insert(0,'src'); from kore_common import VERSION; print(VERSION)"
-if ($LASTEXITCODE -ne 0) { throw "Versão do Kore indisponível" }
+$version = & $pyExe @pyPrefix -c "import sys; sys.path.insert(0,'src'); from zencode_common import VERSION; print(VERSION)"
+if ($LASTEXITCODE -ne 0) { throw "Versão do ZenCode indisponível" }
 Push-Location $workspace
 $previousChannel = $env:OPENCODE_CHANNEL
 $previousVersion = $env:OPENCODE_VERSION
 try {
   if (-not (Test-Path "packages\cli\node_modules")) {
     bun install --frozen-lockfile
-    if ($LASTEXITCODE -ne 0) { throw "Erro ao instalar dependências do Kore" }
+    if ($LASTEXITCODE -ne 0) { throw "Erro ao instalar dependências do ZenCode" }
   }
   $env:OPENCODE_CHANNEL = "dev"
   # The provider checks the embedded engine version, independently of the Desktop release.
@@ -51,13 +51,13 @@ try {
   if (-not $release) { throw "Versão da base OpenCode ausente no CHANGELOG.md" }
   $engineVersion = $release.Matches[0].Groups[1].Value
   if ([version]$engineVersion -lt [version]"1.18.0") { throw "Motor incompatível com o plano gratuito: $engineVersion" }
-  $env:OPENCODE_VERSION = "$engineVersion-kore.$version.9"
+  $env:OPENCODE_VERSION = "$engineVersion-zencode.$version.9"
   Set-Location $cli
-  bun run script/build.ts --single --skip-install --outdir=dist-kore
-  if ($LASTEXITCODE -ne 0) { throw "Erro ao compilar a CLI do Kore" }
+  bun run script/build.ts --single --skip-install --outdir=dist-zencode
+  if ($LASTEXITCODE -ne 0) { throw "Erro ao compilar a CLI do ZenCode" }
   $cliOutput = Join-Path $dist "cli"
   New-Item -ItemType Directory -Force -Path $cliOutput | Out-Null
-  Copy-Item -LiteralPath "dist-kore\cli-windows-x64\bin\kore.exe" -Destination $cliOutput -Force
+  Copy-Item -LiteralPath "dist-zencode\cli-windows-x64\bin\zencode.exe" -Destination $cliOutput -Force
 } finally {
   $env:OPENCODE_CHANNEL = $previousChannel
   $env:OPENCODE_VERSION = $previousVersion
@@ -99,12 +99,12 @@ if (-not $expectedAetherHash -or $actualAetherHash -ne $expectedAetherHash) {
 }
 Write-Output "AETHER_OK: $aetherBin ($actualAetherHash)"
 
-# Compile Bun upstream bridge (kore-bridge.exe) when kore_shim/upstream-bridge.ts is present
-$bridgeSrc = Join-Path $root "kore_shim\upstream-bridge.ts"
-$bridgeOut = Join-Path $root "assets\kore-bridge.exe"
+# Compile Bun upstream bridge (zencode-bridge.exe) when zencode_shim/upstream-bridge.ts is present
+$bridgeSrc = Join-Path $root "zencode_shim\upstream-bridge.ts"
+$bridgeOut = Join-Path $root "assets\zencode-bridge.exe"
 if (Test-Path $bridgeSrc) {
   bun build --compile $bridgeSrc --outfile $bridgeOut
-  if ($LASTEXITCODE -ne 0) { throw "Erro ao compilar kore-bridge.exe com Bun" }
+  if ($LASTEXITCODE -ne 0) { throw "Erro ao compilar zencode-bridge.exe com Bun" }
   Write-Output "BRIDGE_OK: $bridgeOut"
 }
 
@@ -112,7 +112,7 @@ if (Test-Path $bridgeSrc) {
 Invoke-Py @("-c", "import sys, PyInstaller, psutil, PIL, curl_cffi; print('Python:', sys.version.split()[0], '| PyInstaller:', PyInstaller.__version__, '| curl_cffi:', getattr(curl_cffi, '__version__', 'ok'), '| Pillow:', PIL.__version__)")
 
 Invoke-Py @("-m", "compileall", "-q", "src")
-Invoke-Py @("-m", "PyInstaller", "--noconfirm", "--clean", "--distpath", (Join-Path $root "dist"), "--workpath", (Join-Path $root "build\pyinstaller"), (Join-Path $root "packaging\pyinstaller\Kore.spec"))
+Invoke-Py @("-m", "PyInstaller", "--noconfirm", "--clean", "--distpath", (Join-Path $root "dist"), "--workpath", (Join-Path $root "build\pyinstaller"), (Join-Path $root "packaging\pyinstaller\ZenCode.spec"))
 
 $desktop = Join-Path $workspace "packages\desktop"
 Invoke-Py @("-m","PyInstaller","--noconfirm","--onefile","--name","flow-ast","--distpath",$dist,"--specpath",(Join-Path $root "build"),"--workpath",(Join-Path $root "build/flow-ast"),(Join-Path $root "scripts/build/flow_ast.py"))
@@ -122,7 +122,7 @@ if (!(Test-Path (Join-Path $workflows "engine.zip"))) {
   $source = Join-Path $root "build/workflow-source"
   if (!(Test-Path (Join-Path $source "packages/cli/dist/command-registry.js"))) {
     $inputPath = Join-Path (Split-Path -Parent $root) "n8n-master"
-    if (!(Test-Path (Join-Path $inputPath "packages/cli/package.json"))) { throw "Coloque n8n-master 3.6.0 ao lado do Kore." }
+    if (!(Test-Path (Join-Path $inputPath "packages/cli/package.json"))) { throw "Coloque n8n-master 3.6.0 ao lado do ZenCode." }
     robocopy $inputPath $source /E /XD node_modules .git /NFL /NDL /NJH /NJS
     if ($LASTEXITCODE -ge 8) { throw "Erro ao preparar o n8n" }
     Push-Location $source
@@ -136,30 +136,30 @@ if (!(Test-Path (Join-Path $workflows "engine.zip"))) {
   Invoke-Py @("scripts/build/workflows.py")
 }
 Copy-Item -LiteralPath (Join-Path $root "scripts/build/link.cjs") -Destination $workflows -Force
-$engine = Join-Path $desktop "resources\kore"
+$engine = Join-Path $desktop "resources\zencode"
 New-Item -ItemType Directory -Force -Path $engine | Out-Null
-Copy-Item -LiteralPath (Join-Path $dist "KoreEngine.exe") -Destination (Join-Path $engine "Kore.exe") -Force
+Copy-Item -LiteralPath (Join-Path $dist "ZenCodeEngine.exe") -Destination (Join-Path $engine "ZenCode.exe") -Force
 
-$previousOutput = $env:KORE_DESKTOP_OUTPUT
+$previousOutput = $env:ZENCODE_DESKTOP_OUTPUT
 Push-Location $desktop
 try {
   $env:OPENCODE_CHANNEL = "prod"
   $env:OPENCODE_VERSION = $version
-  $env:KORE_DESKTOP_OUTPUT = Join-Path $dist "Desktop"
+  $env:ZENCODE_DESKTOP_OUTPUT = Join-Path $dist "Desktop"
   bun run build
-  if ($LASTEXITCODE -ne 0) { throw "Erro ao compilar o Kore Desktop" }
+  if ($LASTEXITCODE -ne 0) { throw "Erro ao compilar o ZenCode Desktop" }
   bunx electron-builder --win nsis --x64 --publish never --config electron-builder.config.ts
-  if ($LASTEXITCODE -ne 0) { throw "Erro ao criar o instalador do Kore Desktop" }
-  $installer = Join-Path $env:KORE_DESKTOP_OUTPUT "Kore-Setup-x64.exe"
-  foreach ($file in @("Kore.exe", "resources\app.asar", "resources\kore-cli.exe", "resources\kore\Kore.exe")) {
-    if (-not (Test-Path (Join-Path $env:KORE_DESKTOP_OUTPUT "win-unpacked\$file"))) {
-      throw "Arquivo ausente no Kore Desktop: $file"
+  if ($LASTEXITCODE -ne 0) { throw "Erro ao criar o instalador do ZenCode Desktop" }
+  $installer = Join-Path $env:ZENCODE_DESKTOP_OUTPUT "ZenCode-Setup-x64.exe"
+  foreach ($file in @("ZenCode.exe", "resources\app.asar", "resources\zencode-cli.exe", "resources\zencode\ZenCode.exe")) {
+    if (-not (Test-Path (Join-Path $env:ZENCODE_DESKTOP_OUTPUT "win-unpacked\$file"))) {
+      throw "Arquivo ausente no ZenCode Desktop: $file"
     }
   }
-  $exe = Join-Path $dist "KoreSetup.exe"
+  $exe = Join-Path $dist "ZenCodeSetup.exe"
   Copy-Item -LiteralPath $installer -Destination $exe -Force
 } finally {
-  $env:KORE_DESKTOP_OUTPUT = $previousOutput
+  $env:ZENCODE_DESKTOP_OUTPUT = $previousOutput
   $env:OPENCODE_CHANNEL = $previousChannel
   $env:OPENCODE_VERSION = $previousVersion
   Pop-Location

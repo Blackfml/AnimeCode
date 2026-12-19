@@ -20,8 +20,8 @@ SRC = ROOT / "src"
 if str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
 
-import kore_bridge
-import kore_wire
+import zencode_bridge
+import zencode_wire
 import opennexus_gateway
 import opennexus_impersonate
 
@@ -62,11 +62,11 @@ class _FakeResp:
 # ---------------------------------------------------------------- Wire identity
 def test_wire_session_id_48bit_complement_and_freshness() -> None:
     ms = 1_797_210_000_000
-    kore_wire._LAST_MS = 0
-    kore_wire._COUNTER = 0
+    zencode_wire._LAST_MS = 0
+    zencode_wire._COUNTER = 0
 
-    sid1 = kore_wire.wire_session_id(now_ms=ms)
-    sid2 = kore_wire.wire_session_id(now_ms=ms)
+    sid1 = zencode_wire.wire_session_id(now_ms=ms)
+    sid2 = zencode_wire.wire_session_id(now_ms=ms)
 
     assert len(sid1) == 30
     assert sid1.startswith("ses_")
@@ -85,12 +85,12 @@ def test_wire_session_id_48bit_complement_and_freshness() -> None:
 
 
 def test_wire_headers_exact_identity_and_accept_wildcard(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("KORE_OPENCODE_UA_VERSION", "2.4.1")
-    kore_wire._UA_VERSION = None
-    proj = kore_wire.project_id("/tmp/sample-proj")
+    monkeypatch.setenv("ZENCODE_OPENCODE_UA_VERSION", "2.4.1")
+    zencode_wire._UA_VERSION = None
+    proj = zencode_wire.project_id("/tmp/sample-proj")
     assert proj == hashlib.sha1(b"directory:/tmp/sample-proj").hexdigest()
 
-    hdrs = kore_wire.wire_headers(auth="public", project=proj)
+    hdrs = zencode_wire.wire_headers(auth="public", project=proj)
     assert hdrs["User-Agent"] == "opencode/local/2.4.1/cli"
     assert hdrs["Authorization"] == "Bearer public"
     assert hdrs["Accept"] == "*/*"
@@ -105,17 +105,17 @@ def test_wire_headers_exact_identity_and_accept_wildcard(monkeypatch: pytest.Mon
 
 
 def test_wire_ua_version_rejects_below_1_18(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("KORE_OPENCODE_UA_VERSION", "1.17.9")
-    monkeypatch.setattr(kore_wire.kore_common, "find_kore_cli", lambda: None)
-    kore_wire._UA_VERSION = None
-    assert kore_wire.ua_version(force_refresh=True) == kore_wire.DEFAULT_UA_VERSION
+    monkeypatch.setenv("ZENCODE_OPENCODE_UA_VERSION", "1.17.9")
+    monkeypatch.setattr(zencode_wire.zencode_common, "find_zencode_cli", lambda: None)
+    zencode_wire._UA_VERSION = None
+    assert zencode_wire.ua_version(force_refresh=True) == zencode_wire.DEFAULT_UA_VERSION
 
 
 # ---------------------------------------------------------------- Forced stream & /responses
 def test_forced_upstream_stream_reaggregated_to_json(monkeypatch: pytest.MonkeyPatch) -> None:
     opennexus_gateway.clear_sessions()
     opennexus_gateway.clear_cooldowns()
-    monkeypatch.setattr(kore_bridge, "is_running", lambda timeout=0.25: False)
+    monkeypatch.setattr(zencode_bridge, "is_running", lambda timeout=0.25: False)
     monkeypatch.setattr(opennexus_gateway, "_UA_VERSION", "2.3.0")
     monkeypatch.setattr(opennexus_gateway, "_UPSTREAM_OVERRIDE", "http://fake.local/inference/openai/v1/chat/completions")
     monkeypatch.setattr(
@@ -184,7 +184,7 @@ def test_forced_upstream_stream_reaggregated_to_json(monkeypatch: pytest.MonkeyP
 def test_responses_endpoint_respects_client_stream_flag(monkeypatch: pytest.MonkeyPatch) -> None:
     opennexus_gateway.clear_sessions()
     opennexus_gateway.clear_cooldowns()
-    monkeypatch.setattr(kore_bridge, "is_running", lambda timeout=0.25: False)
+    monkeypatch.setattr(zencode_bridge, "is_running", lambda timeout=0.25: False)
     monkeypatch.setattr(opennexus_gateway, "_UA_VERSION", "2.3.0")
     monkeypatch.setattr(opennexus_gateway, "_UPSTREAM_OVERRIDE", None)
     monkeypatch.setattr(opennexus_gateway, "_egress_expected", lambda _s: False)
@@ -333,7 +333,7 @@ def test_rotation_clears_all_model_cooldowns(monkeypatch: pytest.MonkeyPatch) ->
 
 # ---------------------------------------------------------------- Quota probe guards
 def test_probe_quota_inconclusive_without_bridge(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(kore_bridge, "is_running", lambda timeout=0.4: False)
+    monkeypatch.setattr(zencode_bridge, "is_running", lambda timeout=0.4: False)
     res = opennexus_gateway.probe_quota()
     assert res["ok"] is False
     assert res["inconclusive"] is True
@@ -342,8 +342,8 @@ def test_probe_quota_inconclusive_without_bridge(monkeypatch: pytest.MonkeyPatch
 
 def test_probe_quota_single_probe_per_exit_on_429(monkeypatch: pytest.MonkeyPatch) -> None:
     opennexus_gateway._PROBED_EXIT_429.clear()
-    monkeypatch.setattr(kore_bridge, "is_running", lambda timeout=0.4: True)
-    monkeypatch.setattr(kore_wire, "assets_status", lambda: {"complete": True, "tools_count": 299, "has_head": True, "has_env": True})
+    monkeypatch.setattr(zencode_bridge, "is_running", lambda timeout=0.4: True)
+    monkeypatch.setattr(zencode_wire, "assets_status", lambda: {"complete": True, "tools_count": 299, "has_head": True, "has_env": True})
     monkeypatch.setattr(opennexus_gateway, "_probe_egress_ip", lambda _p, timeout=3.0: "2001:db8:1234:5678::1")
 
     calls = 0
@@ -358,7 +358,7 @@ def test_probe_quota_single_probe_per_exit_on_429(monkeypatch: pytest.MonkeyPatc
             engine="bun-bridge",
         )
 
-    monkeypatch.setattr(kore_bridge, "post", fake_bridge_post)
+    monkeypatch.setattr(zencode_bridge, "post", fake_bridge_post)
 
     first = opennexus_gateway.probe_quota(proxy_url="http://127.0.0.1:41994")
     assert first["ok"] is False
@@ -373,27 +373,27 @@ def test_probe_quota_single_probe_per_exit_on_429(monkeypatch: pytest.MonkeyPatc
     assert calls == 1
 
 
-def test_env_overrides_do_not_hijack_openai_and_register_only_in_kore_app(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.delenv("KORE_APP", raising=False)
-    monkeypatch.delenv("KORE_GATEWAY_REGISTER", raising=False)
+def test_env_overrides_do_not_hijack_openai_and_register_only_in_zencode_app(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("ZENCODE_APP", raising=False)
+    monkeypatch.delenv("ZENCODE_GATEWAY_REGISTER", raising=False)
     ov = opennexus_gateway.env_overrides(4199)
     assert "OPENAI_BASE_URL" not in ov
     assert "OPENAI_API_KEY" not in ov
     assert ov["OPENNEXUS_GATEWAY_PORT"] == "4199"
     assert opennexus_gateway._should_register_provider() is False
-    monkeypatch.setenv("KORE_APP", "1")
+    monkeypatch.setenv("ZENCODE_APP", "1")
     assert opennexus_gateway._should_register_provider() is True
-    monkeypatch.delenv("KORE_APP")
-    monkeypatch.setenv("KORE_GATEWAY_REGISTER", "1")
+    monkeypatch.delenv("ZENCODE_APP")
+    monkeypatch.setenv("ZENCODE_GATEWAY_REGISTER", "1")
     assert opennexus_gateway._should_register_provider() is True
 
 
-def test_start_for_mode_skips_register_outside_kore_app(
+def test_start_for_mode_skips_register_outside_zencode_app(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     calls: list[dict[str, Any]] = []
-    monkeypatch.delenv("KORE_APP", raising=False)
-    monkeypatch.delenv("KORE_GATEWAY_REGISTER", raising=False)
+    monkeypatch.delenv("ZENCODE_APP", raising=False)
+    monkeypatch.delenv("ZENCODE_GATEWAY_REGISTER", raising=False)
     monkeypatch.setattr(opennexus_gateway, "_load_settings", lambda: {"gateway_bridge_enabled": False})
     monkeypatch.setattr(opennexus_gateway, "serve", lambda background=True: {"ok": True, "running": True, "port": 4199})
     monkeypatch.setattr(opennexus_gateway, "health_ok", lambda **kwargs: True)
@@ -409,7 +409,7 @@ def test_start_for_mode_skips_register_outside_kore_app(
     assert res["register_skipped"] is True
     assert calls == []
 
-    monkeypatch.setenv("KORE_APP", "1")
+    monkeypatch.setenv("ZENCODE_APP", "1")
     res2 = opennexus_gateway.start_for_mode()
     assert res2["registered"] is True
     assert len(calls) == 1
@@ -444,8 +444,8 @@ def test_register_and_unregister_provider_opencode_v2_and_body_shape(tmp_path: P
     assert "xingchi" in after_unreg["providers"]
 
     # Body shape preservation across cap_system + ensure_wire_body_shape
-    kore_wire.clear_assets_cache()
-    shaped = kore_wire.ensure_wire_body_shape({"model": "big-pickle", "messages": [{"role": "user", "content": "hi"}]})
+    zencode_wire.clear_assets_cache()
+    shaped = zencode_wire.ensure_wire_body_shape({"model": "big-pickle", "messages": [{"role": "user", "content": "hi"}]})
     assert shaped["messages"][0]["role"] == "system"
     sys_content = shaped["messages"][0]["content"]
     assert sys_content.startswith("You are an AI agent running in OpenCode")
@@ -506,13 +506,13 @@ def test_live_bun_bridge_http_and_sse_roundtrip() -> None:
     up_thread.start()
 
     br_port = _free_port()
-    kore_bridge.stop()
+    zencode_bridge.stop()
     try:
-        st = kore_bridge.start(port=br_port, wait_seconds=5.0)
+        st = zencode_bridge.start(port=br_port, wait_seconds=5.0)
         assert st["running"] is True
 
-        hdrs = kore_wire.wire_headers(auth="public")
-        resp = kore_bridge.post(
+        hdrs = zencode_wire.wire_headers(auth="public")
+        resp = zencode_bridge.post(
             f"http://127.0.0.1:{up_port}/v1/chat/completions",
             hdrs,
             json.dumps({"hello": "bridge"}).encode("utf-8"),
@@ -526,12 +526,12 @@ def test_live_bun_bridge_http_and_sse_roundtrip() -> None:
         assert json.loads(resp.read_all().decode("utf-8"))["echo"]["hello"] == "bridge"
 
         # Control headers MUST be stripped before reaching upstream
-        assert "x-kore-upstream-url" not in captured[0]["headers"]
+        assert "x-zencode-upstream-url" not in captured[0]["headers"]
         assert "x-openlumora-upstream-proxy" not in captured[0]["headers"]
         assert captured[0]["headers"]["x-opencode-client"] == "cli"
 
         # SSE streaming roundtrip through Bun bridge
-        sse_resp = kore_bridge.post(
+        sse_resp = zencode_bridge.post(
             f"http://127.0.0.1:{up_port}/sse",
             hdrs,
             b"{}",
@@ -545,6 +545,6 @@ def test_live_bun_bridge_http_and_sse_roundtrip() -> None:
         assert b"via-bun" in chunks
         assert b"[DONE]" in chunks
     finally:
-        kore_bridge.stop()
+        zencode_bridge.stop()
         up_srv.shutdown()
         up_srv.server_close()

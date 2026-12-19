@@ -3,7 +3,7 @@
 | Assunto | Arquivos |
 | --- | --- |
 | Build e instalação Linux | [AppImage](build/appimage.md), [NixOS](build/nixos.md) |
-| Android/Termux | [Kore Mobile no Termux](TERMUX.md) |
+| Android/Termux | [ZenCode Mobile no Termux](TERMUX.md) |
 | Releases automáticas | [Builds Windows/Linux e CHANGELOGS.json](build/releases.md) |
 | Performance | [Electron](performance/electron.md), [análise de trace](performance/trace-analysis.md) |
 | Diagnóstico | [Interface](troubleshooting/ui.md), [temas](troubleshooting/temas.md), [gateway e HTTP 429](troubleshooting/gateway-reset-e-429.md) |

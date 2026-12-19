@@ -29,7 +29,7 @@ import urllib.request
 from contextlib import contextmanager
 from pathlib import Path
 
-from kore_platform import IS_ANDROID
+from zencode_platform import IS_ANDROID
 from ouc_common import CREATE_NO_WINDOW, DEST_DIR, IS_WINDOWS, append_log, ensure_dirs, run_hidden
 
 VPN_ID = "wireguard"

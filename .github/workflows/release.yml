@@ -9,7 +9,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: kore-release-${{ github.event.pull_request.number || github.ref }}
+  group: zencode-release-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
@@ -89,15 +89,15 @@ jobs:
         if: runner.os == 'Linux'
         env:
           PYTHON: python
-        run: bash build_kore.sh --skip-tests 2>&1 | tee build/release/appimage-build.log
+        run: bash build_zencode.sh --skip-tests 2>&1 | tee build/release/appimage-build.log
       - name: Verificar o AppImage final sem FUSE
         if: runner.os == 'Linux'
         env:
-          XDG_DATA_HOME: ${{ runner.temp }}/kore-release/data
-          XDG_CONFIG_HOME: ${{ runner.temp }}/kore-release/config
-          XDG_CACHE_HOME: ${{ runner.temp }}/kore-release/cache
+          XDG_DATA_HOME: ${{ runner.temp }}/zencode-release/data
+          XDG_CONFIG_HOME: ${{ runner.temp }}/zencode-release/config
+          XDG_CACHE_HOME: ${{ runner.temp }}/zencode-release/cache
         run: |
-          image="dist/Kore-${RELEASE_VERSION}-x86_64.AppImage"
+          image="dist/ZenCode-${RELEASE_VERSION}-x86_64.AppImage"
           "$image" --appimage-extract-and-run --version | tee build/release/appimage-version.log
           grep -Fx -- "$RELEASE_VERSION" build/release/appimage-version.log
           "$image" --appimage-extract-and-run --check-bundle 2>&1 | tee build/release/appimage-check.log
@@ -108,15 +108,15 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $env:PYTHON = (Get-Command python).Source
-          & ./build_kore.ps1 *>&1 | Tee-Object -FilePath build/release/windows-build.log
-          $info = (Get-Item dist/KoreSetup.exe).VersionInfo
+          & ./build_zencode.ps1 *>&1 | Tee-Object -FilePath build/release/windows-build.log
+          $info = (Get-Item dist/ZenCodeSetup.exe).VersionInfo
           $expected = "$($env:RELEASE_VERSION).0"
           if ($info.FileVersion -ne $expected -or $info.ProductVersion -ne $expected) {
             throw "Versão Windows divergente: $($info.FileVersion) / $($info.ProductVersion); esperado $expected"
           }
-          $name = "KoreSetup-$($env:RELEASE_VERSION)-x64.exe"
+          $name = "ZenCodeSetup-$($env:RELEASE_VERSION)-x64.exe"
           $target = Join-Path 'dist' $name
-          Copy-Item dist/KoreSetup.exe $target
+          Copy-Item dist/ZenCodeSetup.exe $target
           $hash = (Get-FileHash $target -Algorithm SHA256).Hash.ToLowerInvariant()
           [IO.File]::WriteAllText("$target.sha256", "$hash  $name`n", [Text.UTF8Encoding]::new($false))
           python scripts/release/verify.py windows
@@ -124,13 +124,13 @@ jobs:
       - name: Guardar binários e checksums
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: kore-${{ matrix.platform }}-${{ needs.metadata.outputs.version }}
+          name: zencode-${{ matrix.platform }}-${{ needs.metadata.outputs.version }}
           if-no-files-found: error
           compression-level: 0
           retention-days: 14
           path: |
-            dist/KoreSetup-${{ needs.metadata.outputs.version }}-x64.exe*
-            dist/Kore-${{ needs.metadata.outputs.version }}-x86_64.AppImage*
+            dist/ZenCodeSetup-${{ needs.metadata.outputs.version }}-x64.exe*
+            dist/ZenCode-${{ needs.metadata.outputs.version }}-x86_64.AppImage*
       - name: Guardar logs mesmo quando houver falha
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -165,7 +165,7 @@ jobs:
         run: python scripts/release/metadata.py
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
-          pattern: kore-*-${{ needs.metadata.outputs.version }}
+          pattern: zencode-*-${{ needs.metadata.outputs.version }}
           path: release-assets
           merge-multiple: true
       - name: Conferir artefatos recebidos
@@ -197,10 +197,10 @@ jobs:
               echo 'O rascunho existente pertence a outro commit; ele foi preservado.' >&2
               exit 1
             fi
-            gh release edit "$RELEASE_TAG" --title "Kore $RELEASE_VERSION" --notes-file build/release/notes.md
+            gh release edit "$RELEASE_TAG" --title "ZenCode $RELEASE_VERSION" --notes-file build/release/notes.md
           else
             gh release create "$RELEASE_TAG" --target "$GITHUB_SHA" --draft \
-              --title "Kore $RELEASE_VERSION" --notes-file build/release/notes.md
+              --title "ZenCode $RELEASE_VERSION" --notes-file build/release/notes.md
           fi
           gh release upload "$RELEASE_TAG" release-assets/* --clobber
           gh release edit "$RELEASE_TAG" --draft=false --latest

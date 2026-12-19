@@ -11,7 +11,7 @@ import time
 from typing import Any
 import unicodedata
 
-import kore_common
+import zencode_common
 import ouc_common
 
 MEMORY_BEGIN = "<learned_memory>"
@@ -38,7 +38,7 @@ _LOCK = threading.RLock()
 
 
 def _memory_dir() -> Path:
-    return kore_common.MEMORY_DIR
+    return zencode_common.MEMORY_DIR
 
 
 def _index_file() -> Path:
@@ -89,11 +89,11 @@ def _extract_text(content: Any, limit: int = _MAX_SCAN_BYTES) -> str:
 
 
 def _write_debug_sample(sys_text: str) -> None:
-    if os.environ.get("KORE_MEMORY_DEBUG") != "1":
+    if os.environ.get("ZENCODE_MEMORY_DEBUG") != "1":
         return
     try:
         sample_path = ouc_common.LANE_DIR / "memory_sample.txt"
-        kore_common.atomic_write_text(sample_path, sys_text[:4096])
+        zencode_common.atomic_write_text(sample_path, sys_text[:4096])
     except OSError:
         pass
 
@@ -180,7 +180,7 @@ def _rebuild_index_locked() -> dict[str, dict[str, Any]]:
             except (OSError, ValueError):
                 continue
     try:
-        kore_common.atomic_write_json(_index_file(), idx)
+        zencode_common.atomic_write_json(_index_file(), idx)
     except OSError:
         pass
     return idx
@@ -201,7 +201,7 @@ def _load_index_locked() -> dict[str, dict[str, Any]]:
 def _save_project_and_index_locked(doc: dict[str, Any]) -> None:
     """Persist project file first, then index.json atomically."""
     key = doc["key"]
-    kore_common.atomic_write_json(_project_file(key), doc)
+    zencode_common.atomic_write_json(_project_file(key), doc)
     idx = _load_index_locked()
     ents = doc.get("entries") or []
     updated = max((float(e.get("at") or 0.0) for e in ents), default=time.time())
@@ -210,12 +210,12 @@ def _save_project_and_index_locked(doc: dict[str, Any]) -> None:
         "path": doc.get("path") or "",
         "updated": updated,
     }
-    kore_common.atomic_write_json(_index_file(), idx)
+    zencode_common.atomic_write_json(_index_file(), idx)
 
 
 def _max_entries_limit() -> int:
     try:
-        val = int(kore_common.load_settings().get("memory_max_entries", 25))
+        val = int(zencode_common.load_settings().get("memory_max_entries", 25))
         return max(1, min(val, 200))
     except (TypeError, ValueError):
         return 25
@@ -223,7 +223,7 @@ def _max_entries_limit() -> int:
 
 def _max_injected_limit() -> int:
     try:
-        val = int(kore_common.load_settings().get("memory_max_injected", 15))
+        val = int(zencode_common.load_settings().get("memory_max_injected", 15))
         return max(1, min(val, 100))
     except (TypeError, ValueError):
         return 15
@@ -310,7 +310,7 @@ def clear(key: str | None) -> dict[str, Any]:
                         pf.unlink(missing_ok=True)
                     except OSError:
                         pass
-            kore_common.atomic_write_json(_index_file(), {})
+            zencode_common.atomic_write_json(_index_file(), {})
             return {"ok": True, "cleared": "all"}
 
         pf = _project_file(key)
@@ -320,7 +320,7 @@ def clear(key: str | None) -> dict[str, Any]:
             pass
         idx = _load_index_locked()
         idx.pop(key, None)
-        kore_common.atomic_write_json(_index_file(), idx)
+        zencode_common.atomic_write_json(_index_file(), idx)
         return {"ok": True, "cleared": key}
 
 
@@ -353,7 +353,7 @@ def _render_with_count(key: str, max_entries: int, max_chars: int) -> tuple[str,
             ents[idx_i]["hits"] = int(ents[idx_i].get("hits") or 0) + 1
         doc["entries"] = ents
         try:
-            kore_common.atomic_write_json(_project_file(doc["key"]), doc)
+            zencode_common.atomic_write_json(_project_file(doc["key"]), doc)
         except OSError:
             pass
 

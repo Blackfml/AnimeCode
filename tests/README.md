@@ -6,7 +6,7 @@
 | `linux/` | AppImage, sandbox, sockets Unix, shim, XDG e fixtures com executáveis POSIX | Linux |
 | `windows/` | Estruturas Win32 e inicialização de workers no Windows | Windows x64 |
 
-No Android/Termux, `pytest_ignore_collect` ignora `tests/linux` e `tests/windows`; rode `tests/common` com `PYTHONPATH="$HOME/Kore/src"` e, para não tocar dados reais, um `KORE_DATA_HOME` temporário.
+No Android/Termux, `pytest_ignore_collect` ignora `tests/linux` e `tests/windows`; rode `tests/common` com `PYTHONPATH="$HOME/ZenCode/src"` e, para não tocar dados reais, um `ZENCODE_DATA_HOME` temporário.
 
 Execute a partir da raiz do repositório:
 

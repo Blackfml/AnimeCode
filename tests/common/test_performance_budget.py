@@ -2,8 +2,8 @@
 
 Modelo do terax-ai: uma regra de performance so existe se um teste falha quando
 ela e violada. Os limites abaixo tem folga sobre a medida atual (2026-12-18,
-/kore.js com 378.364 bytes apos edicao/exclusao de agentes, papel de parede no
-Gemini e renomeacao Code Studio/Code Dev mobile) para nao travar trabalho
+/zencode.js com 387.749 bytes apos adicionar a aba nativa Uso & Tokens no mobile,
+rebrand ZenCode e renomeacao Code Studio/Code Dev mobile) para nao travar trabalho
 legitimo de UI, mas qualquer salto de tamanho, polling em display-rate ou layer
 compositing precisa de uma mudanca explicita aqui.
 """
@@ -23,7 +23,7 @@ SRC = ROOT / "src"
 if str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
 
-from kore_ui_js import build_kore_bundle_js  # noqa: E402
+from zencode_ui_js import build_zencode_bundle_js  # noqa: E402
 from opennexus_ascii_engine import ASCII_SCENES_JS  # noqa: E402
 from opennexus_prism_js import PRISM_JS  # noqa: E402
 from opennexus_spotify_js import SPOTIFY_JS  # noqa: E402
@@ -32,7 +32,7 @@ from opennexus_themes import THEME_JS  # noqa: E402
 
 @pytest.fixture(scope="module")
 def bundle() -> str:
-    return build_kore_bundle_js()
+    return build_zencode_bundle_js()
 
 
 def _call_arguments(js: str, name: str) -> list[list[str]]:
@@ -78,9 +78,9 @@ def _call_arguments(js: str, name: str) -> list[list[str]]:
 
 
 def test_bundle_size_budgets(bundle: str) -> None:
-    """Um unico /kore.js e servido; o custo de download/parse e pago em todo launch."""
+    """Um unico /zencode.js e servido; o custo de download/parse e pago em todo launch."""
     total = len(bundle.encode("utf-8"))
-    assert total <= 380_000, f"/kore.js cresceu para {total} bytes"
+    assert total <= 405_000, f"/zencode.js cresceu para {total} bytes"
     assert total >= 200_000, "bundle demasiado pequeno: a medicao de base mudou"
 
     budgets = {
@@ -99,7 +99,7 @@ def test_each_runtime_is_embedded_once(bundle: str) -> None:
         "Character-field scenes.",
         "window.__opennexusTheme = {",
         "window.__opennexusPrism = {",
-        "[Kore Media]",
+        "[ZenCode Media]",
     ]
     for marker in markers:
         assert bundle.count(marker) == 1, f"{marker!r} aparece mais de uma vez"
@@ -111,7 +111,7 @@ def test_theme_and_ascii_stay_on_critical_path(bundle: str) -> None:
         bundle.index("Character-field scenes."),
         bundle.index("window.__opennexusTheme = {"),
         bundle.index("window.__opennexusPrism = {"),
-        bundle.index("[Kore Media]"),
+        bundle.index("[ZenCode Media]"),
     ]
     assert order == sorted(order), "um modulo deferido entrou antes do runtime eager"
     assert bundle.count("requestIdleCallback") >= 3
@@ -157,7 +157,7 @@ def test_overlay_observer_ignores_chat_mutations() -> None:
     assert "n.matches(OVERLAY_SELECTOR)" in THEME_JS
     assert "n.querySelector(OVERLAY_SELECTOR)" in THEME_JS
     assert "if (!relevant) return;" in THEME_JS
-    assert "r.target.id === 'koreBackdrop'" in THEME_JS
+    assert "r.target.id === 'zencodeBackdrop'" in THEME_JS
     assert "for (const n of r.addedNodes)" in THEME_JS
     assert "for (const n of r.removedNodes)" in THEME_JS
     assert "overlayObserver.observe(document.body" in THEME_JS
@@ -184,7 +184,7 @@ const document = {
   hidden: false,
   body: {},
 };
-const window = { addEventListener: () => {}, __koreComposerRect: null };
+const window = { addEventListener: () => {}, __zencodeComposerRect: null };
 const performance = { now: () => 0 };
 class MutationObserver { constructor(cb) { this.cb = cb; } observe() {} }
 const URL = { revokeObjectURL() {} };

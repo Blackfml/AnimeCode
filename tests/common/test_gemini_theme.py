@@ -13,7 +13,7 @@ if str(SRC) not in sys.path:
 
 import opennexus_themes
 from opennexus_gemini_theme import GEMINI_ID, GEMINI_THEME, gemini_css
-from kore_ui_js import build_kore_bundle_js
+from zencode_ui_js import build_zencode_bundle_js
 
 
 def _isolate(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -51,7 +51,7 @@ def test_gemini_theme_is_selectable_and_reversible(tmp_path: Path, monkeypatch: 
     assert '[data-kr-mount="1"][data-kr-dock="1"]' in css
     assert '[data-action="composer-attach-file"]' in css
     assert '[data-slot="composer-touch-bar"] > [data-action="composer-submit"]' in css
-    assert '--kore-accent:#a8c7fa' in css
+    assert '--zencode-accent:#a8c7fa' in css
     assert 'linear-gradient(90deg, #3186ff 0%, #fc413d 34%, #fbbc04 67%, #00b95c 100%)' in css
     assert 'linear-gradient(135deg, #0b57d0 0%, #3186ff 100%)' in css
     for old in ('#8ab4f8', '#c58af9', '#8b6bd9', '#4285f4', 'rgba(66, 133, 244, 0)'):
@@ -102,7 +102,7 @@ def test_gemini_css_is_structural_and_lightweight() -> None:
     assert css.count('html[data-tc-theme="gemini"]') > 25
     for forbidden in ("backdrop-filter", "will-change", "translateZ", "translate3d", "animation:"):
         assert forbidden not in css
-    assert ".nxp-home-card" in css and ".kore-composer-pets" in css
+    assert ".nxp-home-card" in css and ".zencode-composer-pets" in css
     assert "[data-component=\"composer-suggestions\"]" in css
 
 
@@ -127,8 +127,8 @@ def test_gemini_palette_is_complete_and_readable() -> None:
 
 
 def test_gemini_toggle_ui_activates_and_restores_default() -> None:
-    ui = (ROOT / "src" / "kore_ui_js.py").read_text(encoding="utf-8")
-    js = build_kore_bundle_js()
+    ui = (ROOT / "src" / "zencode_ui_js.py").read_text(encoding="utf-8")
+    js = build_zencode_bundle_js()
     assert ui.index("const gemCard = `") < ui.index("<div class=\"kr-seg\" id=\"krThemeSub\">")
     assert 'id="krGeminiToggle"' in ui
     assert 'id="krGeminiLabel"' in ui and 'id="krGeminiState"' in ui
@@ -141,9 +141,9 @@ def test_gemini_toggle_ui_activates_and_restores_default() -> None:
     assert "createComment('kr-gem-dock')" in ui
     assert "data-slot=\"composer-touch-bar-mount\"" in ui
     assert "dataset.krDock" in ui and "dataset.krMount" in ui
-    assert "window.addEventListener('kore-theme-applied', queueGemDock);" in ui
+    assert "window.addEventListener('zencode-theme-applied', queueGemDock);" in ui
     start = ui.index("function syncGemDock()")
-    end = ui.index("window.addEventListener('kore-theme-applied'", start)
+    end = ui.index("window.addEventListener('zencode-theme-applied'", start)
     assert "getBoundingClientRect" not in ui[start:end]
     assert "krGeminiToggle" in js and "krGeminiState" in js
     for old in ("#131314", "#1e1f20", "gradient(135deg,#c2d7ff", "kr-composer",

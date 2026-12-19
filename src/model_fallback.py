@@ -41,7 +41,7 @@ DISCOVER_EMPTY_TTL = 600.0  # when the CLI lists nothing, retry at most every 10
 _DISCOVERED: dict = {"at": 0.0, "models": []}
 _DISCOVERY_LOCK = threading.Lock()
 def _draft_db_paths() -> list[Path]:
-    """Locate drafts.sqlite across Kore (com.kore.desktop*) and OpenCode (ai.opencode.desktop*) installs."""
+    """Locate drafts.sqlite across ZenCode (com.kore.desktop*) and OpenCode (ai.opencode.desktop*) installs."""
     appdata = Path(os.environ.get("APPDATA", Path.home() / "AppData" / "Roaming"))
     roots = [appdata, Path.home() / ".config"]
     out: list[Path] = []

@@ -20,16 +20,63 @@ _CACHE_DATA: dict | None = None
 _CACHE_TTL = 15.0
 
 
+def _latest_db_in(directory: Path) -> Path | None:
+    try:
+        files = [p for p in directory.glob('opencode*.db') if p.is_file()]
+        if not files:
+            return None
+        def stamp(path: Path) -> float:
+            mtime = path.stat().st_mtime
+            wal = path.with_name(path.name + '-wal')
+            if wal.is_file():
+                mtime = max(mtime, wal.stat().st_mtime)
+            return mtime
+        return max(files, key=stamp)
+    except OSError:
+        return None
+
+
 def _find_db() -> Path | None:
-    candidates = [
-        Path.home() / '.local' / 'share' / 'opencode' / 'opencode.db',
-        Path(os.environ.get('LOCALAPPDATA', '')) / 'opencode' / 'opencode.db',
-        Path(os.environ.get('APPDATA', '')) / 'opencode' / 'opencode.db',
-    ]
-    for p in candidates:
+    explicit_file = os.environ.get('ZENCODE_OPENCODE_DB', '').strip()
+    if explicit_file:
+        path = Path(explicit_file).expanduser()
+        if path.is_file():
+            return path
+    explicit_dir = os.environ.get('ZENCODE_OPENCODE_DATA_DIR', '').strip()
+    if explicit_dir:
+        directory = Path(explicit_dir).expanduser()
+        found = _latest_db_in(directory) or directory / 'opencode.db'
+        if found.is_file():
+            return found
+    try:
+        import zencode_platform
+        found = zencode_platform.opencode_db_path()
+        if found.is_file():
+            return found
+    except Exception:
+        pass
+    home = Path.home()
+    roots = []
+    xdg = os.environ.get('XDG_DATA_HOME', '').strip()
+    if xdg:
+        roots.append(Path(xdg).expanduser() / 'opencode')
+    roots.extend([
+        home / '.local' / 'share' / 'opencode1' / 'opencode',
+        home / '.local' / 'share' / 'opencode',
+    ])
+    for variable in ('LOCALAPPDATA', 'APPDATA'):
+        value = os.environ.get(variable, '').strip()
+        if value:
+            roots.append(Path(value).expanduser() / 'opencode')
+    for root in roots:
+        found = _latest_db_in(root)
+        if found:
+            return found
+    for root in roots:
+        candidate = root / 'opencode.db'
         try:
-            if p.is_file():
-                return p
+            if candidate.is_file():
+                return candidate
         except OSError:
             continue
     return None
@@ -93,7 +140,7 @@ def _compute() -> dict:
 
     con = None
     try:
-        con = sqlite3.connect(uri, uri=True, timeout=0.8)
+        con = sqlite3.connect(uri, uri=True, timeout=2.0)
         con.execute('PRAGMA query_only = ON')
         tables = {r[0] for r in con.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()}
         sessions_count = 0
@@ -102,29 +149,85 @@ def _compute() -> dict:
         if 'session_message' not in tables:
             return _empty_result('Nenhuma mensagem registrada ainda no OpenCode.')
 
-        # Stream rows from SQLite cursor (O(1) RAM instead of fetchall() on large DBs)
-        cur = con.execute(
-            "SELECT time_created, data FROM session_message WHERE type = 'assistant'"
-        )
-        for t_created, raw in cur:
-            if not raw:
-                continue
-            try:
-                d = json.loads(raw)
-            except (ValueError, TypeError):
-                continue
-            if not isinstance(d, dict):
-                continue
+        def legacy_rows() -> list[tuple]:
+            out = []
+            cur = con.execute(
+                "SELECT time_created, data FROM session_message WHERE type = 'assistant'"
+            )
+            for t_created, raw in cur:
+                if not raw:
+                    continue
+                try:
+                    d = json.loads(raw)
+                except (ValueError, TypeError):
+                    continue
+                if not isinstance(d, dict):
+                    continue
+                toks = d.get('tokens')
+                if not isinstance(toks, dict):
+                    continue
+                cache = toks.get('cache') if isinstance(toks.get('cache'), dict) else {}
+                tm = d.get('time') if isinstance(d.get('time'), dict) else {}
+                m_obj = d.get('model')
+                if isinstance(m_obj, dict):
+                    m_id = str(m_obj.get('id') or m_obj.get('modelID') or 'desconhecido')
+                    m_prov = str(m_obj.get('providerID') or '')
+                elif isinstance(m_obj, str) and m_obj:
+                    m_id = m_obj
+                    m_prov = ''
+                else:
+                    m_id = 'desconhecido'
+                    m_prov = ''
+                out.append((
+                    t_created or 0,
+                    int(toks.get('input') or 0),
+                    int(toks.get('output') or 0),
+                    int(toks.get('reasoning') or 0),
+                    int(cache.get('read') or 0),
+                    int(cache.get('write') or 0),
+                    int(tm.get('created') or 0),
+                    int(tm.get('firstToken') or 0),
+                    int(tm.get('completed') or tm.get('streamed') or 0),
+                    m_id,
+                    m_prov,
+                ))
+            return out
 
-            toks = d.get('tokens')
-            if not isinstance(toks, dict):
-                continue
-            t_in = int(toks.get('input') or 0)
-            t_out = int(toks.get('output') or 0)
-            t_reas = int(toks.get('reasoning') or 0)
-            cache = toks.get('cache') if isinstance(toks.get('cache'), dict) else {}
-            t_cr = int(cache.get('read') or 0)
-            t_cw = int(cache.get('write') or 0)
+        query = """
+            SELECT
+                time_created,
+                COALESCE(CAST(json_extract(data, '$.tokens.input') AS INTEGER), 0),
+                COALESCE(CAST(json_extract(data, '$.tokens.output') AS INTEGER), 0),
+                COALESCE(CAST(json_extract(data, '$.tokens.reasoning') AS INTEGER), 0),
+                COALESCE(CAST(json_extract(data, '$.tokens.cache.read') AS INTEGER), 0),
+                COALESCE(CAST(json_extract(data, '$.tokens.cache.write') AS INTEGER), 0),
+                COALESCE(CAST(json_extract(data, '$.time.created') AS INTEGER), 0),
+                COALESCE(CAST(json_extract(data, '$.time.firstToken') AS INTEGER), 0),
+                COALESCE(CAST(json_extract(data, '$.time.completed') AS INTEGER),
+                         CAST(json_extract(data, '$.time.streamed') AS INTEGER), 0),
+                CASE WHEN json_type(data, '$.model') = 'text'
+                     THEN json_extract(data, '$.model')
+                     ELSE COALESCE(json_extract(data, '$.model.id'),
+                                   json_extract(data, '$.model.modelID'),
+                                   'desconhecido') END,
+                COALESCE(json_extract(data, '$.model.providerID'), '')
+            FROM session_message
+            WHERE type = 'assistant' AND json_valid(data) = 1
+        """
+        try:
+            raw_rows = con.execute(query).fetchall()
+        except sqlite3.Error:
+            raw_rows = legacy_rows()
+
+        for (
+            t_created, t_in, t_out, t_reas, t_cr, t_cw,
+            created_ms, ft_ms, done_ms, m_id, m_prov,
+        ) in raw_rows:
+            t_in = int(t_in or 0)
+            t_out = int(t_out or 0)
+            t_reas = int(t_reas or 0)
+            t_cr = int(t_cr or 0)
+            t_cw = int(t_cw or 0)
             msg_total = t_in + t_out + t_reas + t_cr + t_cw
             if msg_total <= 0:
                 continue
@@ -136,11 +239,9 @@ def _compute() -> dict:
             tot_cw += t_cw
             tot_msgs += 1
 
-            # Timing metrics (TPS & TTFT)
-            tm = d.get('time') if isinstance(d.get('time'), dict) else {}
-            c_ms = tm.get('created') or t_created or 0
-            ft_ms = tm.get('firstToken') or 0
-            done_ms = tm.get('completed') or tm.get('streamed') or 0
+            c_ms = int(created_ms or t_created or 0)
+            ft_ms = int(ft_ms or 0)
+            done_ms = int(done_ms or 0)
             msg_tps = 0.0
             if ft_ms and done_ms and done_ms > ft_ms and (t_out + t_reas) > 0:
                 dur_s = (done_ms - ft_ms) / 1000.0
@@ -155,7 +256,6 @@ def _compute() -> dict:
                     ttft_sum += ttft
                     ttft_cnt += 1
 
-            # Day bucketing
             day = _ts_to_local_date(c_ms)
             if day:
                 iso = day.isoformat()
@@ -170,17 +270,8 @@ def _compute() -> dict:
                 if day >= week_cutoff:
                     week_tokens += msg_total
 
-            # Model bucketing
-            m_obj = d.get('model')
-            if isinstance(m_obj, dict):
-                m_id = str(m_obj.get('id') or m_obj.get('modelID') or 'desconhecido')
-                m_prov = str(m_obj.get('providerID') or '')
-            elif isinstance(m_obj, str) and m_obj:
-                m_id = m_obj
-                m_prov = ''
-            else:
-                m_id = 'desconhecido'
-                m_prov = ''
+            m_id = str(m_id or 'desconhecido')
+            m_prov = str(m_prov or '')
             mslot = by_model.get(m_id)
             if mslot is None:
                 mslot = {

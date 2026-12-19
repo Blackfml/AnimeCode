@@ -10,13 +10,13 @@ import chat_handoff
 
 def test_local_opencode_api_needs_mobile_port_and_password(tmp_path: Path, monkeypatch) -> None:
     monkeypatch.setattr(chat_handoff, "DEST_DIR", tmp_path)
-    monkeypatch.setenv("KORE_MOBILE_OPENCODE_PORT", "42989")
+    monkeypatch.setenv("ZENCODE_MOBILE_OPENCODE_PORT", "42989")
     assert chat_handoff._local_opencode_api() is None
     pw = tmp_path / "mobile" / "opencode_password"
     pw.parent.mkdir(parents=True)
     pw.write_text("secret-pw\n", encoding="utf-8")
     assert chat_handoff._local_opencode_api() == ("http://127.0.0.1:42989", "secret-pw")
-    monkeypatch.delenv("KORE_MOBILE_OPENCODE_PORT", raising=False)
+    monkeypatch.delenv("ZENCODE_MOBILE_OPENCODE_PORT", raising=False)
     assert chat_handoff._local_opencode_api() is None
 
 

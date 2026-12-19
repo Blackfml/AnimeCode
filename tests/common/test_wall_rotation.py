@@ -252,19 +252,19 @@ def test_clear_opencode_free_limit_globs_dev_profile(tmp_path: Path) -> None:
 
 
 def test_foreign_proxy_owner_detection_blocks_fake_rotation(monkeypatch: pytest.MonkeyPatch) -> None:
-    import kore_network
+    import zencode_network
 
     foreign = {"pid": 5356, "name": "ExternalProxy.exe", "exe": r"C:\Users\User\Downloads\ExternalProxy.exe", "cmdline": "ExternalProxy.exe --worker keeper"}
-    ours = {"pid": 9001, "name": "Kore.exe", "exe": str(kore_network.KORE_DIR / "Kore.exe"), "cmdline": "Kore.exe --worker keeper"}
+    ours = {"pid": 9001, "name": "ZenCode.exe", "exe": str(zencode_network.ZENCODE_DIR / "ZenCode.exe"), "cmdline": "ZenCode.exe --worker keeper"}
 
-    assert kore_network._is_our_proxy_owner(foreign) is False
-    assert kore_network._is_our_proxy_owner(ours) is True
+    assert zencode_network._is_our_proxy_owner(foreign) is False
+    assert zencode_network._is_our_proxy_owner(ours) is True
 
-    monkeypatch.setattr(kore_network, "_foreign_proxy_owner", lambda port=kore_network.SERVICE_PROXY_PORT: foreign)
-    monkeypatch.setattr(kore_network.auto_resume, "clear_opencode_free_limit", lambda: 0)
-    monkeypatch.setattr(kore_network.proxy_chain, "get_egress_config", lambda: {"mode": "warp"})
+    monkeypatch.setattr(zencode_network, "_foreign_proxy_owner", lambda port=zencode_network.SERVICE_PROXY_PORT: foreign)
+    monkeypatch.setattr(zencode_network.auto_resume, "clear_opencode_free_limit", lambda: 0)
+    monkeypatch.setattr(zencode_network.proxy_chain, "get_egress_config", lambda: {"mode": "warp"})
 
-    engine = kore_network.KoreNetworkEngine()
+    engine = zencode_network.ZenCodeNetworkEngine()
     res = engine.rotate_now()
     assert res["ok"] is False
     assert res["proxy_foreign_owner"]["pid"] == 5356
@@ -273,32 +273,32 @@ def test_foreign_proxy_owner_detection_blocks_fake_rotation(monkeypatch: pytest.
 
 def test_dead_worker_with_fresh_heartbeat_is_not_reported_alive(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     """Regression: a dead worker whose heartbeat.txt is <90s old must NOT look alive when its OS mutex is released."""
-    import kore_network
+    import zencode_network
     import ouc_common
 
     (tmp_path / "guard").mkdir(parents=True, exist_ok=True)
     (tmp_path / "guard" / "heartbeat.txt").write_text(str(int(time.time())), encoding="utf-8")
-    monkeypatch.setattr(kore_network, "DEST_DIR", tmp_path)
-    monkeypatch.setattr(kore_network, "is_mutex_held", lambda _name: False)
+    monkeypatch.setattr(zencode_network, "DEST_DIR", tmp_path)
+    monkeypatch.setattr(zencode_network, "is_mutex_held", lambda _name: False)
 
-    assert kore_network._worker_running("guard") is False
-    assert ouc_common.is_own_path(r"C:\Users\User\AppData\Local\Programs\Kore\resources\opencode-cli.exe") is False
-    assert ouc_common.is_own_path(str(ouc_common.DEST_DIR / "Kore.exe")) is True
+    assert zencode_network._worker_running("guard") is False
+    assert ouc_common.is_own_path(r"C:\Users\User\AppData\Local\Programs\ZenCode\resources\opencode-cli.exe") is False
+    assert ouc_common.is_own_path(str(ouc_common.DEST_DIR / "ZenCode.exe")) is True
 
 
 def test_concurrent_rotate_now_coalesces_without_http_400(monkeypatch: pytest.MonkeyPatch) -> None:
     """Two simultaneous rotate_now() calls must coalesce and both return ok=True instead of failing the second caller."""
     import threading as _th
-    import kore_network
+    import zencode_network
 
-    monkeypatch.setattr(kore_network, "_foreign_proxy_owner", lambda port=kore_network.SERVICE_PROXY_PORT: None)
-    monkeypatch.setattr(kore_network, "rotate_lock_ctx", lambda timeout=135.0: _FalseCtx())
-    monkeypatch.setattr(kore_network, "keeper_pause_ctx", lambda *a, **kw: _NullCtx())
-    monkeypatch.setattr(kore_network.auto_resume, "clear_opencode_free_limit", lambda: 0)
-    monkeypatch.setattr(kore_network.auto_resume, "is_auto_resume_enabled", lambda: False)
-    monkeypatch.setattr(kore_network.proxy_chain, "get_egress_config", lambda: {"mode": "warp"})
-    monkeypatch.setattr(kore_network, "find_warp_cli", lambda: "warp-cli.exe")
-    monkeypatch.setattr(kore_network, "bump_egress_epoch", lambda: None)
+    monkeypatch.setattr(zencode_network, "_foreign_proxy_owner", lambda port=zencode_network.SERVICE_PROXY_PORT: None)
+    monkeypatch.setattr(zencode_network, "rotate_lock_ctx", lambda timeout=135.0: _FalseCtx())
+    monkeypatch.setattr(zencode_network, "keeper_pause_ctx", lambda *a, **kw: _NullCtx())
+    monkeypatch.setattr(zencode_network.auto_resume, "clear_opencode_free_limit", lambda: 0)
+    monkeypatch.setattr(zencode_network.auto_resume, "is_auto_resume_enabled", lambda: False)
+    monkeypatch.setattr(zencode_network.proxy_chain, "get_egress_config", lambda: {"mode": "warp"})
+    monkeypatch.setattr(zencode_network, "find_warp_cli", lambda: "warp-cli.exe")
+    monkeypatch.setattr(zencode_network, "bump_egress_epoch", lambda: None)
     import warp_aether
     monkeypatch.setattr(warp_aether, "enabled", lambda: False)
 
@@ -320,10 +320,10 @@ def test_concurrent_rotate_now_coalesces_without_http_400(monkeypatch: pytest.Mo
         idx["i"] += 1
         return traces[i]
 
-    monkeypatch.setattr(kore_network, "hop_once", _slow_hop)
-    monkeypatch.setattr(kore_network, "trace_service_proxy", _fake_trace)
+    monkeypatch.setattr(zencode_network, "hop_once", _slow_hop)
+    monkeypatch.setattr(zencode_network, "trace_service_proxy", _fake_trace)
 
-    engine = kore_network.KoreNetworkEngine()
+    engine = zencode_network.ZenCodeNetworkEngine()
     monkeypatch.setattr(engine, "_read_guard_state", lambda: {})
     monkeypatch.setattr(engine, "_record_hop", lambda _ip: None)
 
@@ -421,20 +421,20 @@ def test_zen_proxy_strict_mode_blocks_when_warp_down(monkeypatch, tmp_path):
 
 def test_rotate_now_blacklists_burned_prefix_and_escalates_new_reg(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     """Limit-triggered rotate_now must blacklist the old /64 and use force_new_reg=True on retry."""
-    import kore_network
+    import zencode_network
 
     state_file = tmp_path / "state.json"
-    monkeypatch.setattr(kore_network, "GUARD_STATE_FILE", state_file)
-    monkeypatch.setattr(kore_network, "GUARD_DIR", tmp_path)
-    monkeypatch.setattr(kore_network, "LANE_DIR", tmp_path)
-    monkeypatch.setattr(kore_network, "_foreign_proxy_owner", lambda port=kore_network.SERVICE_PROXY_PORT: None)
-    monkeypatch.setattr(kore_network, "rotate_lock_ctx", lambda timeout=135.0: _FalseCtx())
-    monkeypatch.setattr(kore_network, "keeper_pause_ctx", lambda *a, **kw: _NullCtx())
-    monkeypatch.setattr(kore_network.auto_resume, "clear_opencode_free_limit", lambda: 0)
-    monkeypatch.setattr(kore_network.auto_resume, "is_auto_resume_enabled", lambda: False)
-    monkeypatch.setattr(kore_network.proxy_chain, "get_egress_config", lambda: {"mode": "warp"})
-    monkeypatch.setattr(kore_network, "find_warp_cli", lambda: "warp-cli.exe")
-    monkeypatch.setattr(kore_network, "bump_egress_epoch", lambda: None)
+    monkeypatch.setattr(zencode_network, "GUARD_STATE_FILE", state_file)
+    monkeypatch.setattr(zencode_network, "GUARD_DIR", tmp_path)
+    monkeypatch.setattr(zencode_network, "LANE_DIR", tmp_path)
+    monkeypatch.setattr(zencode_network, "_foreign_proxy_owner", lambda port=zencode_network.SERVICE_PROXY_PORT: None)
+    monkeypatch.setattr(zencode_network, "rotate_lock_ctx", lambda timeout=135.0: _FalseCtx())
+    monkeypatch.setattr(zencode_network, "keeper_pause_ctx", lambda *a, **kw: _NullCtx())
+    monkeypatch.setattr(zencode_network.auto_resume, "clear_opencode_free_limit", lambda: 0)
+    monkeypatch.setattr(zencode_network.auto_resume, "is_auto_resume_enabled", lambda: False)
+    monkeypatch.setattr(zencode_network.proxy_chain, "get_egress_config", lambda: {"mode": "warp"})
+    monkeypatch.setattr(zencode_network, "find_warp_cli", lambda: "warp-cli.exe")
+    monkeypatch.setattr(zencode_network, "bump_egress_epoch", lambda: None)
     import warp_aether
     monkeypatch.setattr(warp_aether, "enabled", lambda: False)
 
@@ -464,10 +464,10 @@ def test_rotate_now_blacklists_burned_prefix_and_escalates_new_reg(monkeypatch: 
         t_idx["i"] += 1
         return traces[i]
 
-    monkeypatch.setattr(kore_network, "hop_once", _fake_hop)
-    monkeypatch.setattr(kore_network, "trace_service_proxy", _fake_trace)
+    monkeypatch.setattr(zencode_network, "hop_once", _fake_hop)
+    monkeypatch.setattr(zencode_network, "trace_service_proxy", _fake_trace)
 
-    engine = kore_network.KoreNetworkEngine()
+    engine = zencode_network.ZenCodeNetworkEngine()
     res = engine.rotate_now(reason="provider.free-limit", session_id="ses_test1")
 
     assert res["ok"] is True
@@ -479,13 +479,13 @@ def test_rotate_now_blacklists_burned_prefix_and_escalates_new_reg(monkeypatch: 
     assert "2a09:bac5:849:1111::" in saved["blacklist"]
 
 
-def test_model_fallback_updates_kore_drafts_sqlite(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+def test_model_fallback_updates_zencode_drafts_sqlite(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     """model_fallback.set_session_model must update com.kore.desktop/drafts.sqlite."""
     import model_fallback
 
-    kore_dir = tmp_path / "com.kore.desktop"
-    kore_dir.mkdir()
-    db_path = kore_dir / "drafts.sqlite"
+    zencode_dir = tmp_path / "com.kore.desktop"
+    zencode_dir.mkdir()
+    db_path = zencode_dir / "drafts.sqlite"
     conn = sqlite3.connect(str(db_path))
     conn.execute("CREATE TABLE state (key TEXT PRIMARY KEY, value TEXT)")
     payload = {"session": {"ses_abc": {"choice": {"providerID": "opencode", "modelID": "deepseek-v4.1-flash-free"}}}}

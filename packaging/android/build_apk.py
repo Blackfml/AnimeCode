@@ -17,9 +17,9 @@ RES = PACKAGING / "res"
 SRC_JAVA = PACKAGING / "src"
 MANIFEST = PACKAGING / "AndroidManifest.xml"
 DIST = PROJECT / "dist"
-OUTPUT = DIST / "AnimeCode.apk"
-VERSION_CODE = 43
-VERSION_NAME = "1.0.42"
+OUTPUT = DIST / "ZenCode.apk"
+VERSION_CODE = 46
+VERSION_NAME = "1.0.45"
 TERMUX_PREFIX = Path(os.environ.get("PREFIX") or sys.prefix)
 HOME = Path.home()
 
@@ -117,6 +117,16 @@ SYSTEM_LIBS = {
     "libc++.so",
 }
 
+OPENCODE_EXCLUDE_FILES = {
+    "libopentui-2m1sz0ec.so",
+    "libopentui-9hb4mmc1.dylib",
+    "libopentui-af5h9eeb.dylib",
+    "libopentui-cztwkj81.so",
+    "libopentui-zz801m1w.so",
+    "opentui-171fh4fc.dll",
+    "opentui-k1063mjr.dll",
+}
+
 DEFAULT_CONFIG = {
     "$schema": "https://opencode.ai/config.json",
     "model": "opencode/deepseek-v4.1-flash-free",
@@ -206,11 +216,14 @@ def rewrite_script_bytes(path: Path) -> bytes:
     data = path.read_bytes()
     if data.startswith(b"#!"):
         line, sep, rest = data.partition(b"\n")
-        prefix = b"#!" + str(TERMUX_PREFIX).encode("utf-8")
-        if line.startswith(prefix + b"/bin/"):
-            line = b"#!/system/bin/" + line[len(prefix) + 5:]
-        elif line.strip() == b"#!/bin/sh":
-            line = b"#!/system/bin/sh"
+        for root in dict.fromkeys((TERMUX_PREFIX, Path("/data/data/com.termux/files/usr"))):
+            prefix = b"#!" + str(root).encode("utf-8")
+            if line.startswith(prefix + b"/bin/"):
+                line = b"#!/system/bin/" + line[len(prefix) + 5:]
+                break
+        else:
+            if line.strip() == b"#!/bin/sh":
+                line = b"#!/system/bin/sh"
         data = line + sep + rest
     return data
 
@@ -276,7 +289,14 @@ def build_runtime_zip(destination: Path) -> None:
             add_tree(zf, seen, pty, "usr/lib/opencode1/pty")
 
         add_file(zf, seen, TERMUX_PREFIX / "bin/bun", "usr/bin/bun")
-        add_tree(zf, seen, TERMUX_PREFIX / "lib/opencode", "usr/lib/opencode", exclude_dirs={"__pycache__"})
+        add_tree(
+            zf,
+            seen,
+            TERMUX_PREFIX / "lib/opencode",
+            "usr/lib/opencode",
+            exclude_dirs={"__pycache__"},
+            exclude_files=OPENCODE_EXCLUDE_FILES,
+        )
 
         version = "2.5.1"
         package_json = TERMUX_PREFIX / "lib/opencode/package.json"
@@ -302,20 +322,20 @@ def build_runtime_zip(destination: Path) -> None:
             zf,
             seen,
             PROJECT / "src",
-            "Kore/src",
+            "ZenCode/src",
             exclude_dirs={"__pycache__"},
         )
         for name in ("mobile", "pt", "branding", "android", "marketplace"):
             folder = PROJECT / "assets" / name
             if folder.is_dir():
-                add_tree(zf, seen, folder, f"Kore/assets/{name}")
+                add_tree(zf, seen, folder, f"ZenCode/assets/{name}")
         for name in (
             "aether-android-arm64",
             "aether-android.sha256",
             "usque-android-arm64",
             "usque-android.sha256",
         ):
-            add_file(zf, seen, PROJECT / "assets" / name, f"Kore/assets/{name}")
+            add_file(zf, seen, PROJECT / "assets" / name, f"ZenCode/assets/{name}")
 
         tool_paths: list[Path] = []
         for rel in TOOL_BINARIES:
@@ -364,14 +384,14 @@ def build_runtime_zip(destination: Path) -> None:
         )
         for name in ("python", "python3"):
             add_bytes(zf, seen, f"usr/bin/{name}", python_wrapper.encode("utf-8"))
-        kore_cli_wrappers = {
-            "kore-mobile": "Kore/src/kore_mobile.py",
-            "kore-daemon": "Kore/src/kore_setup.py",
-            "kore-pkg": "Kore/src/kore_pkg.py",
-            "pkg": "Kore/src/kore_pkg.py",
+        zencode_cli_wrappers = {
+            "zencode-mobile": "ZenCode/src/zencode_mobile.py",
+            "zencode-daemon": "ZenCode/src/zencode_setup.py",
+            "zencode-pkg": "ZenCode/src/zencode_pkg.py",
+            "pkg": "ZenCode/src/zencode_pkg.py",
         }
-        for name, rel_script in kore_cli_wrappers.items():
-            extra = " --daemon" if name == "kore-daemon" else ""
+        for name, rel_script in zencode_cli_wrappers.items():
+            extra = " --daemon" if name == "zencode-daemon" else ""
             wrapper = (
                 "#!/system/bin/sh\n"
                 'case "$0" in */*) DIR="${0%/*}" ;; *) DIR="." ;; esac\n'
@@ -420,8 +440,8 @@ def build_apk() -> Path:
     shutil.copyfile(PROJECT / "assets/mobile/icon-512.png", icons_dir / "ic_launcher_bg.png")
     drawable_dir = RES / "drawable"
     drawable_dir.mkdir(parents=True, exist_ok=True)
-    shutil.copyfile(PROJECT / "assets/mobile/ic_stat_animecode.png", drawable_dir / "ic_stat_animecode.png")
-    shutil.copyfile(PROJECT / "assets/mobile/icon-192.png", drawable_dir / "ic_launcher_animecode.png")
+    shutil.copyfile(PROJECT / "assets/mobile/ic_stat_zencode.png", drawable_dir / "ic_stat_zencode.png")
+    shutil.copyfile(PROJECT / "assets/mobile/icon-192.png", drawable_dir / "ic_launcher_zencode.png")
 
     runtime_zip = BUILD / "assets/runtime.zip"
     print("Preparando runtime.zip...")

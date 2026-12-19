@@ -149,7 +149,7 @@ def _ensure_job() -> int:
 
 
 def is_in_job(proc: Any) -> bool:
-    """Return True if proc (Popen or PID) is currently assigned to Kore's Job Object."""
+    """Return True if proc (Popen or PID) is currently assigned to ZenCode's Job Object."""
     if proc is None:
         return False
     pid = int(proc.pid if hasattr(proc, "pid") else proc)
@@ -174,7 +174,7 @@ def is_in_job(proc: Any) -> bool:
 
 
 def assign(proc: Any) -> bool:
-    """Assign a subprocess.Popen (or integer PID) to Kore's kill-on-close Job Object.
+    """Assign a subprocess.Popen (or integer PID) to ZenCode's kill-on-close Job Object.
 
     On Linux the process is only tracked; the parent-death linkage must be set at
     spawn time via preexec_fn().

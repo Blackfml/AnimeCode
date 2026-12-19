@@ -1,7 +1,7 @@
 """Leak blocker that forces opencode through the local proxy.
 
 Windows: Windows Defender Firewall outbound block rules for opencode-cli.exe.
-Linux: rootless bubblewrap network namespace (see ``kore_sandbox``), enabled
+Linux: rootless bubblewrap network namespace (see ``zencode_sandbox``), enabled
 by a flag file. No root, no iptables, no systemd scope: zen_lane launches the
 CLI inside the namespace while the flag exists, so bypassing the local proxy
 fails closed.
@@ -37,7 +37,7 @@ _PUBLIC_RANGES = (
 )
 
 # Linux backend: a flag file is the whole "installation". The actual
-# enforcement happens in zen_lane via kore_sandbox (bubblewrap).
+# enforcement happens in zen_lane via zencode_sandbox (bubblewrap).
 KILLSWITCH_FLAG = LANE_DIR / "killswitch.flag"
 
 
@@ -56,7 +56,7 @@ def _rule_exists(name: str) -> bool:
 
 def _install_linux_sandbox() -> tuple[bool, str]:
     try:
-        from kore_sandbox import sandbox_supported
+        from zencode_sandbox import sandbox_supported
     except Exception as exc:  # noqa: BLE001
         return False, f"módulo do sandbox indisponível: {exc}"
     ok, detail = sandbox_supported()

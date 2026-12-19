@@ -593,9 +593,9 @@ def stylesheet(key: str, custom_cfg: dict | None = None, wp_cfg: dict | None = N
     # Glass aliases above are intentionally translucent; overlays that carry text
     # need an opaque base so their contrast does not depend on the ASCII canvas.
     opaque = (
-        f'--kore-panel:{p["panel"]};--kore-raised:{p["raised"]};'
-        f'--kore-deep:{p["deep"]};--kore-text:{p["text"]};--kore-muted:{p["muted"]};'
-        f'--kore-accent:{p["accent"]};--kore-on-accent:{p["on_accent"]}'
+        f'--zencode-panel:{p["panel"]};--zencode-raised:{p["raised"]};'
+        f'--zencode-deep:{p["deep"]};--zencode-text:{p["text"]};--zencode-muted:{p["muted"]};'
+        f'--zencode-accent:{p["accent"]};--zencode-on-accent:{p["on_accent"]}'
     )
     css = f'html[data-tc-theme="{key}"]{{color-scheme:{t["scheme"]};background-color:{p["bg"]}!important;color:{p["text"]}!important;{body};{opaque}}}'
     css += f'html[data-tc-theme="{key}"] body{{background:{p["bg"]}!important;color:{p["text"]}!important}}'
@@ -730,11 +730,11 @@ def appearance(revision: str = '') -> dict:
 
 
 def catalog_state() -> dict:
-    import kore_asar
+    import zencode_asar
     st = _read_state()
-    info = kore_asar.status()
-    ready = kore_asar.integration_mode() != 'patch' or bool(info.get('patched'))
-    note = 'As trocas aplicam ao vivo no OpenCode em até 2 segundos.' if ready else 'Integre o AnimeCode ao OpenCode para aplicar os temas.'
+    info = zencode_asar.status()
+    ready = zencode_asar.integration_mode() != 'patch' or bool(info.get('patched'))
+    note = 'As trocas aplicam ao vivo no OpenCode em até 2 segundos.' if ready else 'Integre o ZenCode ao OpenCode para aplicar os temas.'
     wp = dict(st['wallpaper'])
     wp['has_image'] = bool(wp.get('file'))
     wp['preview'] = wallpaper_preview_data_url() if wp['has_image'] else ''
@@ -970,7 +970,7 @@ THEME_JS = r'''
   }
   const OVERLAY_SELECTOR = '[data-component="image-preview"],[data-component="dialog-v2"]';
   function readModalOpen() {
-    const b = document.getElementById('koreBackdrop');
+    const b = document.getElementById('zencodeBackdrop');
     if (b && !b.hidden) return true;
     // Image lightbox and native dialogs are portalled into body while open.
     return !!document.querySelector(OVERLAY_SELECTOR);
@@ -980,7 +980,7 @@ THEME_JS = r'''
   // geometry when it changes (Prism's scan, resize, loop start), never in the
   // 20 fps tick: a layout read there forces style/layout on every frame.
   function measureCalmRect() {
-    const cached = window.__koreComposerRect;
+    const cached = window.__zencodeComposerRect;
     if (cached && performance.now() - cached.at < 1500) {
       calmRect = { l: Math.max(0, cached.l - 24), r: cached.r + 24, t: 40 };
       return;
@@ -991,7 +991,7 @@ THEME_JS = r'''
     calmRect = r.width > 180 ? { l: Math.max(0, r.left - 24), r: r.right + 24, t: 40 } : null;
   }
   const onComposerRect = () => measureCalmRect();
-  window.addEventListener('kore-composer-rect', onComposerRect);
+  window.addEventListener('zencode-composer-rect', onComposerRect);
   const modalOpen = () => overlayOpen;
 
   function releaseWallpaperBlob() {
@@ -1032,7 +1032,7 @@ THEME_JS = r'''
   }
 
   function ensureEngine() {
-    // O engine vem inlined no bundle servido por /kore.js (kore_ui_js.py:31).
+    // O engine vem inlined no bundle servido por /zencode.js (zencode_ui_js.py:31).
     // Nao ha endpoint dedicado ao engine; nada a carregar aqui.
     return;
   }
@@ -1098,13 +1098,13 @@ THEME_JS = r'''
   document.addEventListener('visibilitychange', onVis);
   window.addEventListener('blur', onBlur);
   window.addEventListener('resize', onResize);
-  window.addEventListener('kore-modal-toggle', onModal);
+  window.addEventListener('zencode-modal-toggle', onModal);
   // Agent output mutates body continuously. A blind readModalOpen() per record
   // costs two document queries per mutation; only records that can add, remove
   // or hide an overlay may change the canvas cadence. Equivalent to the
   // "observers ignore irrelevant changes" rule used for Prism's observer.
   const isOverlayNode = n => n && n.nodeType === 1 && (
-    n.id === 'koreBackdrop' ||
+    n.id === 'zencodeBackdrop' ||
     (n.matches && n.matches(OVERLAY_SELECTOR)) ||
     (n.querySelector && n.querySelector(OVERLAY_SELECTOR))
   );
@@ -1112,7 +1112,7 @@ THEME_JS = r'''
     let relevant = false;
     for (const r of records) {
       if (r.type === 'attributes') {
-        if (r.target.id === 'koreBackdrop') { relevant = true; break; }
+        if (r.target.id === 'zencodeBackdrop') { relevant = true; break; }
         continue;
       }
       for (const n of r.addedNodes) if (isOverlayNode(n)) { relevant = true; break; }
@@ -1138,7 +1138,7 @@ THEME_JS = r'''
     if (data.scheme === 'light' || data.scheme === 'dark') document.documentElement.setAttribute('data-color-scheme', data.scheme);
     else document.documentElement.removeAttribute('data-color-scheme');
     mascot.innerHTML = data.mascot || '';
-    window.dispatchEvent(new Event('kore-theme-applied'));
+    window.dispatchEvent(new Event('zencode-theme-applied'));
     applyWallpaper(data.wallpaper || null);
     window.__opennexusLastPrism = data.prism || null;
     if (data.prism && typeof window.__opennexusPrismApply === 'function') window.__opennexusPrismApply(data.prism);
@@ -1177,13 +1177,13 @@ THEME_JS = r'''
     if (controller) controller.abort();
     releaseWallpaperBlob();
     overlayObserver.disconnect();
-    window.removeEventListener('kore-composer-rect', onComposerRect);
+    window.removeEventListener('zencode-composer-rect', onComposerRect);
     if (bgCanvas.width || bgCanvas.height) { bgCanvas.width = 0; bgCanvas.height = 0; }
     document.removeEventListener('visibilitychange', onVis);
     window.removeEventListener('blur', onBlur);
     window.removeEventListener('resize', onResize);
     window.removeEventListener('focus', onWinFocus);
-    window.removeEventListener('kore-modal-toggle', onModal);
+    window.removeEventListener('zencode-modal-toggle', onModal);
     wpBox.remove(); bgCanvas.remove(); style.remove(); mascot.remove();
     document.documentElement.removeAttribute('data-tc-theme');
     document.documentElement.removeAttribute('data-color-scheme');

@@ -8,7 +8,7 @@ import subprocess
 import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
-SCRIPT = ROOT / ".agents/skills/kore-changelog/scripts/check_branch.py"
+SCRIPT = ROOT / ".agents/skills/zencode-changelog/scripts/check_branch.py"
 SPEC = importlib.util.spec_from_file_location("changelog_branch_guard", SCRIPT)
 assert SPEC is not None and SPEC.loader is not None
 guard = importlib.util.module_from_spec(SPEC)

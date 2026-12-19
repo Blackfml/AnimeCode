@@ -23,5 +23,5 @@ def build_backend(source: Path, output: Path) -> None:
     subprocess.run([
         sys.executable, "-m", "PyInstaller", "--noconfirm", "--clean",
         "--distpath", str(output), "--workpath", str(source / "build/pyinstaller"),
-        str(source / "packaging/pyinstaller/Kore.spec"),
+        str(source / "packaging/pyinstaller/ZenCode.spec"),
     ], cwd=source, check=True)

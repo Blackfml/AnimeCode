@@ -30,17 +30,17 @@ Os caminhos abreviados de TypeScript abaixo são relativos a
 
 | Área | Arquivos |
 |---|---|
-| Build, versão e distribuição (9) | `.gitignore`, `CHANGELOG.md`, `Kore.spec`, `README.md`, `build_kore.ps1`, `build_kore.sh`, `flake.lock`, `flake.nix`, `latest.json` |
+| Build, versão e distribuição (9) | `.gitignore`, `CHANGELOG.md`, `ZenCode.spec`, `README.md`, `build_zencode.ps1`, `build_zencode.sh`, `flake.lock`, `flake.nix`, `latest.json` |
 | Recurso e versão (5) | `assets/README.md`, `assets/usque`, `assets/usque-linux.sha256`, `assets/usque.sha256`, `version_info.txt` |
-| Shim (3) | `kore_shim/main.js`, `kore_shim/opencode-desktop-kore.sh`, `kore_shim/package.json` |
-| Integração e UI Python (10) | `src/doctor.py`, `src/kore_asar.py`, `src/kore_common.py`, `src/kore_daemon.py`, `src/kore_loader.js`, `src/kore_network.py`, `src/kore_providers.py`, `src/kore_providers_defaults.json`, `src/kore_setup.py`, `src/kore_ui_js.py` |
-| Rede, processo e retomada (17) | `src/account_pool.py`, `src/auto_resume.py`, `src/kore_sandbox.py`, `src/model_fallback.py`, `src/ouc_common.py`, `src/ouc_firewall.py`, `src/ouc_migrate.py`, `src/proxy_chain.py`, `src/tor_manager.py`, `src/vpn_detect.py`, `src/wall_watch.py`, `src/warp_embedded.py`, `src/warp_keeper.py`, `src/win_job.py`, `src/zen_guard.py`, `src/zen_lane.py`, `src/zen_proxy.py` |
+| Shim (3) | `zencode_shim/main.js`, `zencode_shim/opencode-desktop-zencode.sh`, `zencode_shim/package.json` |
+| Integração e UI Python (10) | `src/doctor.py`, `src/zencode_asar.py`, `src/zencode_common.py`, `src/zencode_daemon.py`, `src/zencode_loader.js`, `src/zencode_network.py`, `src/zencode_providers.py`, `src/zencode_providers_defaults.json`, `src/zencode_setup.py`, `src/zencode_ui_js.py` |
+| Rede, processo e retomada (17) | `src/account_pool.py`, `src/auto_resume.py`, `src/zencode_sandbox.py`, `src/model_fallback.py`, `src/ouc_common.py`, `src/ouc_firewall.py`, `src/ouc_migrate.py`, `src/proxy_chain.py`, `src/tor_manager.py`, `src/vpn_detect.py`, `src/wall_watch.py`, `src/warp_embedded.py`, `src/warp_keeper.py`, `src/win_job.py`, `src/zen_guard.py`, `src/zen_lane.py`, `src/zen_proxy.py` |
 | Gateway, memória, temas e mídia (7) | `src/opennexus_gateway.py`, `src/opennexus_memory.py`, `src/opennexus_prism_js.py`, `src/opennexus_spotify.py`, `src/opennexus_spotify_audio.py`, `src/opennexus_spotify_js.py`, `src/opennexus_themes.py` |
-| App vendorizado: relay e integração (7) | `kore-relay/src/daemon.ts`, `packages/app/src/home/projects/view.tsx`, `packages/app/src/kore/api.ts`, `packages/app/src/kore/background.tsx`, `packages/app/src/kore/relay.ts`, `packages/desktop/src/main/kore-bridge.ts`, `packages/desktop/src/main/service/background-service.ts` |
-| App vendorizado: plugins e configurações (7) | `packages/app/src/kore/plugin-host.css`, `packages/app/src/kore/plugin-host.tsx`, `packages/app/src/kore/settings-kore.css`, `packages/app/src/kore/settings-kore.tsx`, `packages/app/src/kore/settings-plugins.tsx`, `packages/app/test-browser/kore-plugin-lifecycle.test.ts`, `packages/gui-plugins/src/updater/kore-github.ts` |
+| App vendorizado: relay e integração (7) | `zencode-relay/src/daemon.ts`, `packages/app/src/home/projects/view.tsx`, `packages/app/src/zencode/api.ts`, `packages/app/src/zencode/background.tsx`, `packages/app/src/zencode/relay.ts`, `packages/desktop/src/main/zencode-bridge.ts`, `packages/desktop/src/main/service/background-service.ts` |
+| App vendorizado: plugins e configurações (7) | `packages/app/src/zencode/plugin-host.css`, `packages/app/src/zencode/plugin-host.tsx`, `packages/app/src/zencode/settings-zencode.css`, `packages/app/src/zencode/settings-zencode.tsx`, `packages/app/src/zencode/settings-plugins.tsx`, `packages/app/test-browser/zencode-plugin-lifecycle.test.ts`, `packages/gui-plugins/src/updater/zencode-github.ts` |
 | App vendorizado: idioma e limites (3) | `packages/app/src/runtime/i18n/br.ts`, `packages/app/src/runtime/i18n/en.ts`, `packages/app/src/session/usage-exceeded-dialogs.tsx` |
-| Verificação (8) | `scripts/perf_trace_report.py`, `tests/test_kore.py`, `tests/test_kore_providers.py`, `tests/test_linux_rootless.py`, `tests/test_perf_trace_report.py`, `tests/test_performance_budget.py`, `tests/test_v1015_linux_compat.py`, `tests/test_wall_rotation.py` |
-| Documentação (9) | `docs/diagnostico-ui-kore.md`, `docs/diagnostico-visual-temas.md`, `docs/electron-performance.md`, `docs/gateway-reset-e-429.md`, `docs/linux-nixos.md`, `docs/mapa-divergencias-oficial-v1.0.15.md`, `docs/performance-trace-analysis.md`, `docs/plans/linux-nixos-rootless.md`, `docs/relatorio-testes-finais-linux.md` |
+| Verificação (8) | `scripts/perf_trace_report.py`, `tests/test_zencode.py`, `tests/test_zencode_providers.py`, `tests/test_linux_rootless.py`, `tests/test_perf_trace_report.py`, `tests/test_performance_budget.py`, `tests/test_v1015_linux_compat.py`, `tests/test_wall_rotation.py` |
+| Documentação (9) | `docs/diagnostico-ui-zencode.md`, `docs/diagnostico-visual-temas.md`, `docs/electron-performance.md`, `docs/gateway-reset-e-429.md`, `docs/linux-nixos.md`, `docs/mapa-divergencias-oficial-v1.0.15.md`, `docs/performance-trace-analysis.md`, `docs/plans/linux-nixos-rootless.md`, `docs/relatorio-testes-finais-linux.md` |
 
 ## Resultado da revisão para portabilidade
 
@@ -54,16 +54,16 @@ repositório.
 |---|---|
 | `dict(pyz, a.scripts, ...)` na spec não é uma chamada Python válida para montar os argumentos do `EXE` | Argumentos posicionais e opções separados; mantém onefile Windows e onedir Linux. |
 | Linux usava `exclude_binaries=True` sem `COLLECT` | Distribui o diretório completo do PyInstaller, incluindo bibliotecas, Pillow, loader, defaults e usque. |
-| Instalador copiava somente o executável congelado, com nome `Kore.exe` | Cópia do `.exe` restrita ao Windows; o Linux conserva o bundle completo. |
+| Instalador copiava somente o executável congelado, com nome `ZenCode.exe` | Cópia do `.exe` restrita ao Windows; o Linux conserva o bundle completo. |
 | Daemon/autostart poderiam ficar em uma montagem temporária do AppImage | Runtime completo copiado para XDG, identificado pelo conteúdo e protegido por lock antes do primeiro processo. |
 | Workers, lane, uninstall e sandbox assumiam interpretador Python ou arquivo `.py` | Pontos de entrada explícitos no executável congelado; wrapper persistente compartilhado. |
 | Autostart usava quoting de shell em `Exec` XDG | Escape conforme Desktop Entry Specification, incluindo espaço, `$`, aspas e `%`. |
 | Bibliotecas e ferramentas eram fornecidas por wrappers Nix | O build atual usa Flox para compilar e conserva dependências nativas do store; não herda a portabilidade do artefato Docker anterior. |
-| Desktop também resolve CLI e sidecars ao lado do executável Electron | Espelha recursos com links relativos, conforme a composição Nix; mantém a versão upstream nos metadados do shim e a versão Kore na UI/daemon. |
-| O nome portátil `kore-desktop` não era reconhecido pela detecção de processos | Incluído na descoberta compartilhada, coberto por teste com processo real. |
+| Desktop também resolve CLI e sidecars ao lado do executável Electron | Espelha recursos com links relativos, conforme a composição Nix; mantém a versão upstream nos metadados do shim e a versão ZenCode na UI/daemon. |
+| O nome portátil `zencode-desktop` não era reconhecido pela detecção de processos | Incluído na descoberta compartilhada, coberto por teste com processo real. |
 | Consultas concorrentes de modelos iniciavam servidores standalone sobre o SQLite do desktop durante as migrações | Descoberta usa banco em memória por subprocesso e lock sem bloquear os demais leitores do cache; incluído no build AppImage atual. |
 | Build no host NixOS usa as bibliotecas locais | Build direto com Flox e auditoria ELF informativa no manifesto. O fluxo Ubuntu/Docker foi removido a pedido do usuário. |
-| Atualizador do desktop upstream poderia tentar trocar o pacote Kore | Remove configuração de atualização upstream e metadados `APPIMAGE` dos processos do desktop. |
+| Atualizador do desktop upstream poderia tentar trocar o pacote ZenCode | Remove configuração de atualização upstream e metadados `APPIMAGE` dos processos do desktop. |
 
 O sandbox de rede continua dependendo dos namespaces permitidos pelo kernel.
 O sandbox do Chromium também precisa de suporte do host; o launcher distribuído

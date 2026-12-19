@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=ZenCode
+Comment=Assistente de programação com IA
+Exec=AppRun
+Icon=zencode
+Categories=Development;IDE;
+Terminal=false
+StartupWMClass=ai.opencode.desktop

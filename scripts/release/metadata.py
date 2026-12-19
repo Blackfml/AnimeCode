@@ -44,7 +44,7 @@ def replace_once(text: str, pattern: str, value: str) -> str:
 
 
 def prepare_build(root: Path, release: Release) -> None:
-    common = root / "src/kore_common.py"
+    common = root / "src/zencode_common.py"
     resource = root / "packaging/windows/version_info.txt"
     source = replace_once(common.read_text(encoding="utf-8"), r'^VERSION = "[^"\r\n]+"$',
                           f'VERSION = "{release.version}"')
@@ -84,7 +84,7 @@ def main() -> None:
             stream.write(f"version={release.version}\ntag={release.tag}\n")
     if path := os.environ.get("GITHUB_STEP_SUMMARY"):
         with Path(path).open("a", encoding="utf-8", newline="\n") as stream:
-            stream.write(f"# Kore {release.version}\n\nNotas de `{CHANGELOG_PATH.as_posix()}`:\n\n{release.markdown}\n")
+            stream.write(f"# ZenCode {release.version}\n\nNotas de `{CHANGELOG_PATH.as_posix()}`:\n\n{release.markdown}\n")
     print(f"Versão: {release.version} | Tag: {release.tag} | Notas: {output / 'notes.md'}")
 
 

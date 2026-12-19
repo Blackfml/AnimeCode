@@ -95,7 +95,7 @@ def main() -> None:
     packaging = source / "packaging/appimage"
     inputs = json.loads((packaging / "inputs.json").read_text())
     sys.path.insert(0, str(source / "src"))
-    from kore_common import VERSION
+    from zencode_common import VERSION
 
     if not args.skip_tests:
         run(sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider",
@@ -107,11 +107,11 @@ def main() -> None:
 
 def assemble(source: Path, output_dir: Path, cache: Path, inputs: dict, build: Path, version: str) -> None:
     packaging = source / "packaging/appimage"
-    library_path = os.environ.get("KORE_LIBRARY_PATH", "")
-    loader = os.environ.get("KORE_ELF_INTERPRETER", "")
+    library_path = os.environ.get("ZENCODE_LIBRARY_PATH", "")
+    loader = os.environ.get("ZENCODE_ELF_INTERPRETER", "")
     if loader and not Path(loader).is_file():
-        raise RuntimeError(f"KORE_ELF_INTERPRETER não existe: {loader}")
-    appdir = build / "Kore.AppDir"
+        raise RuntimeError(f"ZENCODE_ELF_INTERPRETER não existe: {loader}")
+    appdir = build / "ZenCode.AppDir"
     appdir.mkdir()
     for rel in ["usr/bin", "usr/lib", "usr/share/licenses"]:
         (appdir / rel).mkdir(parents=True, exist_ok=True)
@@ -122,7 +122,7 @@ def assemble(source: Path, output_dir: Path, cache: Path, inputs: dict, build: P
     electron = appdir / "usr/lib/electron"
     shutil.copytree(desktop, electron, symlinks=True)
     runtime = electron / "ai.opencode"
-    runtime.rename(electron / "kore-desktop")
+    runtime.rename(electron / "zencode-desktop")
     # A user-owned AppImage cannot provide a root-owned setuid helper. Chromium
     # uses the host's unprivileged user namespaces instead; do not disable its sandbox.
     (electron / "chrome-sandbox").unlink(missing_ok=True)
@@ -139,9 +139,9 @@ def assemble(source: Path, output_dir: Path, cache: Path, inputs: dict, build: P
         if resource.name != "app.asar":
             (electron / "resources" / resource.name).symlink_to(
                 os.path.relpath(resource, electron / "resources"), target_is_directory=resource.is_dir())
-    shutil.copy2(source / "kore_shim/main.js", shim / "main.js")
-    shutil.copy2(source / "src/kore_loader.js", shim / "loader.js")
-    (shim / "package.json").write_text((source / "kore_shim/package.json").read_text().replace("@version@", inputs["desktop_version"]))
+    shutil.copy2(source / "zencode_shim/main.js", shim / "main.js")
+    shutil.copy2(source / "src/zencode_loader.js", shim / "loader.js")
+    (shim / "package.json").write_text((source / "zencode_shim/package.json").read_text().replace("@version@", inputs["desktop_version"]))
     for path in elf_paths(electron):
         info = subprocess.check_output(["readelf", "-lWd", str(path)], text=True)
         if "INTERP" in info and loader:
@@ -149,13 +149,13 @@ def assemble(source: Path, output_dir: Path, cache: Path, inputs: dict, build: P
         if "DYNAMIC" in info or "Dynamic section" in info:
             run("patchelf", "--set-rpath", "$ORIGIN" + (":" + library_path if library_path else ""), str(path))
     build_backend(source, output_dir)
-    shutil.copytree(output_dir / "KoreSetup", appdir / "usr/lib/kore", symlinks=True)
-    write_script(appdir / "usr/bin/kore-setup", 'exec "$KORE_BUNDLE_ROOT/usr/lib/kore/KoreSetup" "$@"\n')
-    for name, flag in [("kore-daemon", "--daemon"), ("kore-lane", "--lane"), ("kore-doctor", "--doctor")]:
+    shutil.copytree(output_dir / "ZenCodeSetup", appdir / "usr/lib/zencode", symlinks=True)
+    write_script(appdir / "usr/bin/zencode-setup", 'exec "$ZENCODE_BUNDLE_ROOT/usr/lib/zencode/ZenCodeSetup" "$@"\n')
+    for name, flag in [("zencode-daemon", "--daemon"), ("zencode-lane", "--lane"), ("zencode-doctor", "--doctor")]:
         write_script(appdir / "usr/bin" / name,
                      'root="$(cd "$(dirname "$0")/../.." && pwd)"\n' + f'exec "$root/AppRun" {flag} "$@"\n')
-    write_script(appdir / "usr/bin/opencode-desktop-kore",
-                 'exec "$KORE_DESKTOP_RUNTIME" "$KORE_BUNDLE_ROOT/usr/lib/electron/resources/app" "$@"\n')
+    write_script(appdir / "usr/bin/opencode-desktop-zencode",
+                 'exec "$ZENCODE_DESKTOP_RUNTIME" "$ZENCODE_BUNDLE_ROOT/usr/lib/electron/resources/app" "$@"\n')
     for name in ["tor", "bwrap", "curl", "xdotool", "dbus-send", "pactl"]:
         binary = Path(shutil.which(name) or "")
         if not binary.is_file():
@@ -165,10 +165,10 @@ def assemble(source: Path, output_dir: Path, cache: Path, inputs: dict, build: P
                      f'exec "{target}" "$@"\n')
     shutil.copy2(packaging / "AppRun", appdir / "AppRun")
     (appdir / "AppRun").chmod(0o755)
-    shutil.copy2(packaging / "kore.desktop", appdir / "kore.desktop")
+    shutil.copy2(packaging / "zencode.desktop", appdir / "zencode.desktop")
     from PIL import Image
-    Image.open(source / "assets/branding/app.ico").convert("RGBA").resize((256, 256)).save(appdir / "kore.png")
-    shutil.copy2(appdir / "kore.png", appdir / ".DirIcon")
+    Image.open(source / "assets/branding/app.ico").convert("RGBA").resize((256, 256)).save(appdir / "zencode.png")
+    shutil.copy2(appdir / "zencode.png", appdir / ".DirIcon")
     # The upstream desktop already includes its Electron licenses.
     for license_file in source.glob("LICENSE*"):
         shutil.copy2(license_file, appdir / "usr/share/licenses" / license_file.name)
@@ -182,11 +182,11 @@ def assemble(source: Path, output_dir: Path, cache: Path, inputs: dict, build: P
             digest.update(str(path.relative_to(appdir)).encode())
             digest.update(sha256(path).encode())
     (appdir / "bundle.id").write_text(digest.hexdigest() + "\n")
-    run("desktop-file-validate", str(appdir / "kore.desktop"))
+    run("desktop-file-validate", str(appdir / "zencode.desktop"))
     check_env = os.environ | {"XDG_DATA_HOME": str(build / "check-data")}
     run(str(appdir / "AppRun"), "--check-bundle", env=check_env)
     runtime_file = download(inputs["runtime"], cache)
-    output = output_dir / f"Kore-{version}-x86_64.AppImage"
+    output = output_dir / f"ZenCode-{version}-x86_64.AppImage"
     staging = build / output.name
     filesystem = build / "payload.squashfs"
     run("mksquashfs", str(appdir), str(filesystem), "-noappend", "-all-root",

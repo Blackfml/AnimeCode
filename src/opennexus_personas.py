@@ -1,4 +1,4 @@
-"""Per-request persona anchor helper for Kore's local gateway.
+"""Per-request persona anchor helper for ZenCode's local gateway.
 
 Reads an optional user-provided instruction file (``~/.config/opencode/AGENTS.md``)
 when ``preset_id == 'active'`` and injects it idempotently inside a bounded anchor.

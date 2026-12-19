@@ -25,7 +25,7 @@ public final class RuntimeManager {
     public static final int OPENCODE_PORT = 42989;
     public static final int DAEMON_PORT = 42990;
     public static final int GATEWAY_PORT = 4299;
-    private static final String RUNTIME_VERSION = "37";
+    private static final String RUNTIME_VERSION = "41";
     private static final String DEFAULT_MODEL = "opencode/deepseek-v4.1-flash-free";
     private static final String TERMUX_PREFIX = "/data/data/com.termux/files/usr";
 
@@ -48,8 +48,8 @@ public final class RuntimeManager {
         return new File(filesDir(context), "home");
     }
 
-    public static File koreDir(Context context) {
-        return new File(filesDir(context), "Kore");
+    public static File zencodeDir(Context context) {
+        return new File(filesDir(context), "ZenCode");
     }
 
     public static File configDir(Context context) {
@@ -60,8 +60,8 @@ public final class RuntimeManager {
         return new File(homeDir(context), ".local/share/opencode1/opencode");
     }
 
-    public static File koreDataDir(Context context) {
-        return new File(homeDir(context), ".local/share/Kore");
+    public static File zencodeDataDir(Context context) {
+        return new File(homeDir(context), ".local/share/ZenCode");
     }
 
     public static File tmpDir(Context context) {
@@ -69,36 +69,37 @@ public final class RuntimeManager {
     }
 
     public static File logFile(Context context) {
-        return new File(koreDataDir(context), "mobile/app.log");
+        return new File(zencodeDataDir(context), "mobile/app.log");
     }
 
     public static File tokenFile(Context context) {
-        return new File(koreDataDir(context), "mobile/access.token");
+        return new File(zencodeDataDir(context), "mobile/access.token");
     }
 
     public static File androidOpenUrlFile(Context context) {
-        return new File(koreDataDir(context), "run/android-open-url");
+        return new File(zencodeDataDir(context), "run/android-open-url");
     }
 
     private static File markerFile(Context context) {
-        return new File(usrDir(context), ".kore-runtime-version");
+        return new File(usrDir(context), ".zencode-runtime-version");
     }
 
     public static void prepare(Context context, Progress progress) throws IOException {
         File files = filesDir(context);
         File usr = usrDir(context);
         File home = homeDir(context);
-        File kore = koreDir(context);
+        File zencode = zencodeDir(context);
         File config = configDir(context);
         File agents = new File(config, "agents");
         ensureDir(files);
         ensureDir(home);
         ensureStorageLinks(home);
+        migrateLegacyData(new File(home, ".local/share/Kore"), zencodeDataDir(context));
         ensureDir(tmpDir(context));
         ensureDir(config);
         ensureDir(agents);
-        ensureDir(koreDataDir(context));
-        ensureDir(new File(koreDataDir(context), "mobile"));
+        ensureDir(zencodeDataDir(context));
+        ensureDir(new File(zencodeDataDir(context), "mobile"));
 
         String have = markerFile(context).isFile() ? readText(markerFile(context)).trim() : "";
         boolean needExtract = !RUNTIME_VERSION.equals(have)
@@ -110,27 +111,71 @@ public final class RuntimeManager {
                 progress.update("Preparando arquivos (primeira vez)...");
             }
             deleteRecursive(usr);
-            deleteRecursive(kore);
+            deleteRecursive(zencode);
             ensureDir(usr);
-            ensureDir(kore);
+            ensureDir(zencode);
             extractRuntime(context, usr, home, config, agents, progress);
             if (progress != null) {
                 progress.update("Ajustando runtime...");
             }
             rewritePrefix(new File(usr, "lib/opencode"), TERMUX_PREFIX, usr.getAbsolutePath());
-            rewritePrefix(new File(kore, "src"), TERMUX_PREFIX, usr.getAbsolutePath());
+            rewritePrefix(new File(zencode, "src"), TERMUX_PREFIX, usr.getAbsolutePath());
             markExecutable(new File(usr, "bin"));
             markExecutable(new File(usr, "libexec"));
             markExecutable(new File(usr, "share/git-core/templates"));
-            markExecutable(new File(kore, "assets"));
+            markExecutable(new File(zencode, "assets"));
             writeText(markerFile(context), RUNTIME_VERSION);
         }
+        File legacyRuntime = new File(files, "Kore");
+        if (legacyRuntime.exists()) {
+            deleteRecursive(legacyRuntime);
+        }
         ensureDir(agents);
-        File legacyInfinity = new File(new File(config, "skills"), "animecode-infinity");
-        if (legacyInfinity.exists()) {
-            deleteRecursive(legacyInfinity);
+        for (String legacyName : new String[] {"animecode-infinity", "kore-infinity", "zencode-infinity"}) {
+            File legacyInfinity = new File(new File(config, "skills"), legacyName);
+            if (legacyInfinity.exists()) {
+                deleteRecursive(legacyInfinity);
+            }
         }
         ensureGatewayConfig(context);
+    }
+
+    private static void migrateLegacyData(File legacy, File target) throws IOException {
+        if (legacy == null || !legacy.isDirectory()) {
+            return;
+        }
+        if (!target.exists()) {
+            ensureDir(target.getParentFile());
+            if (legacy.renameTo(target)) {
+                return;
+            }
+        }
+        mergeLegacyDir(legacy, target);
+    }
+
+    private static void mergeLegacyDir(File source, File target) throws IOException {
+        File[] items = source.listFiles();
+        if (items == null) {
+            return;
+        }
+        ensureDir(target);
+        for (File item : items) {
+            File out = new File(target, item.getName());
+            if (item.isDirectory()) {
+                if (!out.exists() || out.isDirectory()) {
+                    mergeLegacyDir(item, out);
+                }
+            } else if (!out.exists() && !out.isDirectory()) {
+                try (FileInputStream in = new FileInputStream(item);
+                        FileOutputStream os = new FileOutputStream(out)) {
+                    byte[] buffer = new byte[8192];
+                    int read;
+                    while ((read = in.read(buffer)) > 0) {
+                        os.write(buffer, 0, read);
+                    }
+                }
+            }
+        }
     }
 
     private static void ensureGatewayConfig(Context context) {
@@ -229,7 +274,7 @@ public final class RuntimeManager {
                     }
                     continue;
                 }
-                if (!name.startsWith("usr/") && !name.startsWith("Kore/")) {
+                if (!name.startsWith("usr/") && !name.startsWith("ZenCode/")) {
                     continue;
                 }
                 File dst = new File(files, name);
@@ -283,7 +328,7 @@ public final class RuntimeManager {
             pos = indexOf(data, oldBytes, start);
         }
         out.write(data, start, data.length - start);
-        File tmp = new File(file.getParentFile(), file.getName() + ".koretmp");
+        File tmp = new File(file.getParentFile(), file.getName() + ".zencodetmp");
         try (FileOutputStream fos = new FileOutputStream(tmp)) {
             out.writeTo(fos);
         }
@@ -337,7 +382,7 @@ public final class RuntimeManager {
     public static Map<String, String> buildEnv(Context context) {
         File usr = usrDir(context);
         File home = homeDir(context);
-        File kore = koreDir(context);
+        File zencode = zencodeDir(context);
         File config = configDir(context);
         File data = dataDir(context);
         File tmp = tmpDir(context);
@@ -346,11 +391,11 @@ public final class RuntimeManager {
         env.put("PREFIX", usr.getAbsolutePath());
         env.put("TMPDIR", tmp.getAbsolutePath());
         env.put("EXTERNAL_STORAGE", "/storage/emulated/0");
-        env.put("KORE_STORAGE_DIR", "/storage/emulated/0");
+        env.put("ZENCODE_STORAGE_DIR", "/storage/emulated/0");
         env.put("PATH", usr.getAbsolutePath() + "/bin:/system/bin:/system/xbin");
         env.put("LD_LIBRARY_PATH", usr.getAbsolutePath() + "/lib");
         env.put("PYTHONHOME", usr.getAbsolutePath());
-        env.put("PYTHONPATH", new File(kore, "src").getAbsolutePath());
+        env.put("PYTHONPATH", new File(zencode, "src").getAbsolutePath());
         File cert = new File(usr, "etc/tls/cert.pem");
         env.put("SSL_CERT_FILE", cert.getAbsolutePath());
         env.put("CURL_CA_BUNDLE", cert.getAbsolutePath());
@@ -358,31 +403,32 @@ public final class RuntimeManager {
         env.put("SHELL", new File(usr, "bin/bash").getAbsolutePath());
         env.put("GIT_EXEC_PATH", new File(usr, "libexec/git-core").getAbsolutePath());
         env.put("GIT_TEMPLATE_DIR", new File(usr, "share/git-core/templates").getAbsolutePath());
-        env.put("KORE_DATA_HOME", new File(home, ".local/share").getAbsolutePath());
-        env.put("KORE_ANDROID_OPEN_URL_FILE", androidOpenUrlFile(context).getAbsolutePath());
-        env.put("KORE_OPENCODE_CONFIG_DIR", config.getAbsolutePath());
-        env.put("KORE_APP", "1");
-        env.put("KORE_OPENCODE_DATA_DIR", data.getAbsolutePath());
+        env.put("ZENCODE_DATA_HOME", new File(home, ".local/share").getAbsolutePath());
+        env.put("ZENCODE_ANDROID_OPEN_URL_FILE", androidOpenUrlFile(context).getAbsolutePath());
+        env.put("ZENCODE_OPENCODE_CONFIG_DIR", config.getAbsolutePath());
+        env.put("ZENCODE_APP", "1");
+        env.put("OPENNEXUS_NEWCHAT", "1");
+        env.put("ZENCODE_OPENCODE_DATA_DIR", data.getAbsolutePath());
         env.put("XDG_CONFIG_HOME", new File(home, ".config/opencode1").getAbsolutePath());
         env.put("XDG_DATA_HOME", new File(home, ".local/share/opencode1").getAbsolutePath());
         env.put("XDG_CACHE_HOME", new File(home, ".cache/opencode1").getAbsolutePath());
         env.put("XDG_STATE_HOME", new File(home, ".local/state/opencode1").getAbsolutePath());
-        env.put("KORE_OPENCODE_CLI", new File(usr, "bin/opencode").getAbsolutePath());
-        env.put("KORE_MOBILE_PORT", String.valueOf(MOBILE_PORT));
-        env.put("KORE_MOBILE_OPENCODE_PORT", String.valueOf(OPENCODE_PORT));
-        env.put("KORE_DAEMON_PORT", String.valueOf(DAEMON_PORT));
-        env.put("KORE_GATEWAY_PORT", String.valueOf(GATEWAY_PORT));
-        env.put("KORE_GATEWAY_ALLOW_DIRECT", "1");
-        env.put("KORE_GATEWAY_INPLACE_RESET", "0");
-        env.put("KORE_AETHER_H2", "1");
-        env.put("KORE_PROXY_PORT", "42987");
+        env.put("ZENCODE_OPENCODE_CLI", new File(usr, "bin/opencode").getAbsolutePath());
+        env.put("ZENCODE_MOBILE_PORT", String.valueOf(MOBILE_PORT));
+        env.put("ZENCODE_MOBILE_OPENCODE_PORT", String.valueOf(OPENCODE_PORT));
+        env.put("ZENCODE_DAEMON_PORT", String.valueOf(DAEMON_PORT));
+        env.put("ZENCODE_GATEWAY_PORT", String.valueOf(GATEWAY_PORT));
+        env.put("ZENCODE_GATEWAY_ALLOW_DIRECT", "1");
+        env.put("ZENCODE_GATEWAY_INPLACE_RESET", "0");
+        env.put("ZENCODE_AETHER_H2", "1");
+        env.put("ZENCODE_PROXY_PORT", "42987");
         env.put("OUC_SERVICE_PROXY_PORT", "42987");
-        env.put("KORE_SANDBOX_PORT", "42987");
-        env.put("KORE_EMBED_RELAY_PORT", "42992");
-        env.put("KORE_EMBED_USQUE_PORT", "42993");
-        env.put("KORE_AETHER_RELAY_PORT", "42994");
-        env.put("KORE_AETHER_PROXY_PORT", "42995");
-        env.put("KORE_BRIDGE_PORT", "42996");
+        env.put("ZENCODE_SANDBOX_PORT", "42987");
+        env.put("ZENCODE_EMBED_RELAY_PORT", "42992");
+        env.put("ZENCODE_EMBED_USQUE_PORT", "42993");
+        env.put("ZENCODE_AETHER_RELAY_PORT", "42994");
+        env.put("ZENCODE_AETHER_PROXY_PORT", "42995");
+        env.put("ZENCODE_BRIDGE_PORT", "42996");
         env.put("OPENCODE_DISABLE_AUTOUPDATE", "1");
         return env;
     }
@@ -390,7 +436,7 @@ public final class RuntimeManager {
     public static List<String> buildArgv(Context context) {
         List<String> argv = new ArrayList<>();
         argv.add(new File(usrDir(context), "bin/python3.14").getAbsolutePath());
-        argv.add(new File(koreDir(context), "src/kore_mobile.py").getAbsolutePath());
+        argv.add(new File(zencodeDir(context), "src/zencode_mobile.py").getAbsolutePath());
         argv.add("run");
         return argv;
     }
@@ -420,7 +466,7 @@ public final class RuntimeManager {
     public static boolean isOpencodeReady() {
         HttpURLConnection conn = null;
         try {
-            URL url = new URL("http://127.0.0.1:" + MOBILE_PORT + "/__kore/health");
+            URL url = new URL("http://127.0.0.1:" + MOBILE_PORT + "/__zencode/health");
             conn = (HttpURLConnection) url.openConnection();
             conn.setConnectTimeout(1000);
             conn.setReadTimeout(1600);

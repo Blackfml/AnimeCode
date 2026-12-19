@@ -14,8 +14,8 @@ import threading
 import time
 from typing import Any
 
-import kore_common
-from kore_platform import IS_ANDROID
+import zencode_common
+from zencode_platform import IS_ANDROID
 import win_job
 
 _CREATE_NO_WINDOW = 0x08000000 if os.name == "nt" else 0
@@ -30,7 +30,7 @@ _RELAY_BOUND_PORT: int | None = None
 
 
 def _run_dir() -> Path:
-    return kore_common.RUN_DIR
+    return zencode_common.RUN_DIR
 
 
 def _state_file() -> Path:
@@ -42,23 +42,23 @@ def _config_file() -> Path:
 
 
 def _relay_port() -> int:
-    raw = os.environ.get("KORE_EMBED_RELAY_PORT")
+    raw = os.environ.get("ZENCODE_EMBED_RELAY_PORT")
     if raw:
         try:
             return int(raw)
         except ValueError:
             pass
-    return int(kore_common.EMBEDDED_RELAY_PORT)
+    return int(zencode_common.EMBEDDED_RELAY_PORT)
 
 
 def _usque_port() -> int:
-    raw = os.environ.get("KORE_EMBED_USQUE_PORT")
+    raw = os.environ.get("ZENCODE_EMBED_USQUE_PORT")
     if raw:
         try:
             return int(raw)
         except ValueError:
             pass
-    return int(kore_common.EMBEDDED_USQUE_PORT)
+    return int(zencode_common.EMBEDDED_USQUE_PORT)
 
 
 def _assets_dir() -> Path:
@@ -150,7 +150,7 @@ def _write_state(patch: dict[str, Any]) -> dict[str, Any]:
         if k in cur:
             cur[k] = v
     try:
-        kore_common.atomic_write_json(_state_file(), cur)
+        zencode_common.atomic_write_json(_state_file(), cur)
     except OSError:
         pass
     return cur
@@ -158,7 +158,7 @@ def _write_state(patch: dict[str, Any]) -> dict[str, Any]:
 
 def _resolve_backend() -> tuple[str, str]:
     """Return (configured_backend, resolved_backend) where resolved is 'aether', 'cli', or 'embedded'."""
-    cfg = kore_common.load_settings()
+    cfg = zencode_common.load_settings()
     raw = str(cfg.get("warp_backend") or "auto").strip().lower()
     if raw not in ("auto", "aether", "cli", "embedded"):
         raw = "auto"
@@ -176,7 +176,7 @@ def _resolve_backend() -> tuple[str, str]:
                 return raw, "aether"
     except Exception:
         pass
-    return raw, ("cli" if kore_common.find_warp_cli() else "embedded")
+    return raw, ("cli" if zencode_common.find_warp_cli() else "embedded")
 
 
 def enabled() -> bool:
@@ -186,7 +186,7 @@ def enabled() -> bool:
 
 
 def _http2_enabled() -> bool:
-    return bool(kore_common.load_settings().get("warp_embedded_http2", True))
+    return bool(zencode_common.load_settings().get("warp_embedded_http2", True))
 
 
 def _egress_mode() -> str:
@@ -202,10 +202,10 @@ def _wait_port(port: int, timeout: float = 10.0, proc: subprocess.Popen[Any] | N
     while time.monotonic() < deadline:
         if proc is not None and proc.poll() is not None:
             return False
-        if kore_common.is_port_open("127.0.0.1", port, timeout=0.25):
+        if zencode_common.is_port_open("127.0.0.1", port, timeout=0.25):
             return True
         time.sleep(0.25)
-    return kore_common.is_port_open("127.0.0.1", port, timeout=0.25)
+    return zencode_common.is_port_open("127.0.0.1", port, timeout=0.25)
 
 
 def _inspect_tracked_usque(state: dict[str, Any]) -> tuple[str, Any]:
@@ -236,8 +236,8 @@ def _inspect_tracked_usque(state: dict[str, Any]) -> tuple[str, Any]:
 
 def _find_port_owner(port: int) -> dict[str, Any] | None:
     try:
-        import kore_network
-        return kore_network._find_tcp_listener_owner(port)
+        import zencode_network
+        return zencode_network._find_tcp_listener_owner(port)
     except Exception:
         return None
 
@@ -249,19 +249,19 @@ def _is_our_relay_owner(owner: dict[str, Any] | None) -> bool:
     if pid == os.getpid():
         return True
     try:
-        import kore_network
-        if kore_network._is_our_proxy_owner(owner):
+        import zencode_network
+        if zencode_network._is_our_proxy_owner(owner):
             return True
     except Exception:
         pass
     name = str(owner.get("name") or "").lower()
     cmd = str(owner.get("cmdline") or "").lower()
-    if name in ("kore.exe", "koresetup.exe", "kore", "kore-daemon", "kore-setup") and (
+    if name in ("zencode.exe", "zencodesetup.exe", "zencode", "zencode-daemon", "zencode-setup") and (
         "--daemon" in cmd or "--worker keeper" in cmd
     ):
         return True
     if "python" in name and (
-        "kore_daemon" in cmd or "kore-daemon" in cmd or "kore_setup" in cmd or "warp_keeper" in cmd
+        "zencode_daemon" in cmd or "zencode-daemon" in cmd or "zencode_setup" in cmd or "warp_keeper" in cmd
     ):
         return True
     return False
@@ -347,7 +347,7 @@ def _make_relay_handler(usque_port: int):
             try:
                 upstream = socket.create_connection(("127.0.0.1", usque_port), timeout=10.0)
             except OSError as exc:
-                kore_common.append_log(f"warp_embedded relay CONNECT failed (usque down): {exc}", level="warn")
+                zencode_common.append_log(f"warp_embedded relay CONNECT failed (usque down): {exc}", level="warn")
                 self._send_down()
                 return
 
@@ -360,7 +360,7 @@ def _make_relay_handler(usque_port: int):
                 parts = first_line.split()
                 if len(parts) < 2 or parts[1] != "200":
                     upstream.close()
-                    kore_common.append_log(f"warp_embedded relay CONNECT rejected: {first_line[:120]}", level="warn")
+                    zencode_common.append_log(f"warp_embedded relay CONNECT rejected: {first_line[:120]}", level="warn")
                     self._send_down()
                     return
                 self.wfile.write(b"HTTP/1.1 200 Connection Established\r\n\r\n")
@@ -376,7 +376,7 @@ def _make_relay_handler(usque_port: int):
                     upstream.close()
                 except OSError:
                     pass
-                kore_common.append_log(f"warp_embedded relay tunnel error: {exc}", level="warn")
+                zencode_common.append_log(f"warp_embedded relay tunnel error: {exc}", level="warn")
                 self._send_down()
 
         def _forward_http(self) -> None:
@@ -392,7 +392,7 @@ def _make_relay_handler(usque_port: int):
             try:
                 upstream = socket.create_connection(("127.0.0.1", usque_port), timeout=12.0)
             except OSError as exc:
-                kore_common.append_log(f"warp_embedded relay HTTP failed (usque down): {exc}", level="warn")
+                zencode_common.append_log(f"warp_embedded relay HTTP failed (usque down): {exc}", level="warn")
                 self._send_down()
                 return
 
@@ -421,7 +421,7 @@ def _make_relay_handler(usque_port: int):
                     self.wfile.write(chunk)
                     self.wfile.flush()
             except OSError as exc:
-                kore_common.append_log(f"warp_embedded relay HTTP upstream error: {exc}", level="warn")
+                zencode_common.append_log(f"warp_embedded relay HTTP upstream error: {exc}", level="warn")
                 self._send_down()
             finally:
                 try:
@@ -449,13 +449,13 @@ def _start_relay_server(relay_port: int, usque_port: int) -> tuple[bool, str]:
     """Start (or reuse) the fail-closed HTTP relay on 127.0.0.1:relay_port."""
     global _RELAY_SERVER, _RELAY_THREAD, _RELAY_BOUND_PORT
     with _LOCK:
-        if _RELAY_SERVER is not None and _RELAY_BOUND_PORT == relay_port and kore_common.is_port_open("127.0.0.1", relay_port, timeout=0.25):
+        if _RELAY_SERVER is not None and _RELAY_BOUND_PORT == relay_port and zencode_common.is_port_open("127.0.0.1", relay_port, timeout=0.25):
             return True, "reused"
 
-        if kore_common.is_port_open("127.0.0.1", relay_port, timeout=0.25):
+        if zencode_common.is_port_open("127.0.0.1", relay_port, timeout=0.25):
             owner = _find_port_owner(relay_port)
             if _is_our_relay_owner(owner):
-                return True, "reused_kore"
+                return True, "reused_zencode"
             if owner:
                 return False, (
                     f"port_busy: relay port {relay_port} occupied by "
@@ -468,7 +468,7 @@ def _start_relay_server(relay_port: int, usque_port: int) -> tuple[bool, str]:
         except OSError as exc:
             return False, f"relay_bind_failed: {exc}"
 
-        th = threading.Thread(target=srv.serve_forever, kwargs={"poll_interval": 0.4}, name="kore-warp-relay", daemon=True)
+        th = threading.Thread(target=srv.serve_forever, kwargs={"poll_interval": 0.4}, name="zencode-warp-relay", daemon=True)
         th.start()
         _RELAY_SERVER = srv
         _RELAY_THREAD = th
@@ -514,21 +514,21 @@ def _ensure_registered(bin_path: str) -> tuple[bool, str]:
         )
     except subprocess.TimeoutExpired:
         msg = "register_timeout: usque register exceeded 20s"
-        kore_common.append_log(f"warp_embedded: {msg}", level="warn")
+        zencode_common.append_log(f"warp_embedded: {msg}", level="warn")
         return False, msg
     except OSError as exc:
         msg = f"register_spawn_failed: {exc}"
-        kore_common.append_log(f"warp_embedded: {msg}", level="warn")
+        zencode_common.append_log(f"warp_embedded: {msg}", level="warn")
         return False, msg
 
     if res.returncode != 0 or not cfg.is_file() or cfg.stat().st_size <= 0:
         err_head = (res.stderr or b"").decode("utf-8", errors="replace").strip()[:200]
         msg = f"register_failed (rc={res.returncode}): {err_head}" if err_head else f"register_failed (rc={res.returncode})"
-        kore_common.append_log(f"warp_embedded: {msg}", level="warn")
+        zencode_common.append_log(f"warp_embedded: {msg}", level="warn")
         return False, msg
 
     _write_state({"registered_at": time.time()})
-    kore_common.append_log("warp_embedded: registered new usque device config", level="info")
+    zencode_common.append_log("warp_embedded: registered new usque device config", level="info")
     return True, "registered"
 
 
@@ -579,9 +579,9 @@ def ready() -> bool:
     """Return True when relay port, usque port, and tracked usque PID are all alive."""
     rport = _relay_port()
     uport = _usque_port()
-    if not kore_common.is_port_open("127.0.0.1", rport, timeout=0.25):
+    if not zencode_common.is_port_open("127.0.0.1", rport, timeout=0.25):
         return False
-    if not kore_common.is_port_open("127.0.0.1", uport, timeout=0.25):
+    if not zencode_common.is_port_open("127.0.0.1", uport, timeout=0.25):
         return False
     st = _read_state()
     kind, _ = _inspect_tracked_usque(st)
@@ -628,7 +628,7 @@ def start() -> dict[str, Any]:
         bin_path, bin_err = locate_binary()
         if not bin_path:
             _write_state({"last_error": bin_err})
-            kore_common.append_log(f"warp_embedded start blocked: {bin_err}", level="warn")
+            zencode_common.append_log(f"warp_embedded start blocked: {bin_err}", level="warn")
             return {"ok": False, "msg": bin_err}
 
         rport = _relay_port()
@@ -637,7 +637,7 @@ def start() -> dict[str, Any]:
         kind, _ = _inspect_tracked_usque(st)
 
         # Check usque port ownership before spawning
-        if kind != "alive" and kore_common.is_port_open("127.0.0.1", uport, timeout=0.25):
+        if kind != "alive" and zencode_common.is_port_open("127.0.0.1", uport, timeout=0.25):
             owner = _find_port_owner(uport)
             if owner:
                 msg = (
@@ -647,7 +647,7 @@ def start() -> dict[str, Any]:
             else:
                 msg = f"port_busy: usque port {uport} occupied"
             _write_state({"last_error": msg})
-            kore_common.append_log(f"warp_embedded: {msg}", level="warn")
+            zencode_common.append_log(f"warp_embedded: {msg}", level="warn")
             return {"ok": False, "msg": msg}
 
         if kind != "alive":
@@ -667,7 +667,7 @@ def start() -> dict[str, Any]:
             if not opened and want_h2:
                 _kill_proc(proc)
                 h2_note = "http2_fallback: usque port did not open with --http2, retried without --http2"
-                kore_common.append_log(f"warp_embedded: {h2_note}", level="warn")
+                zencode_common.append_log(f"warp_embedded: {h2_note}", level="warn")
                 _write_state({"last_error": h2_note})
                 proc, sp_err = _spawn_usque(bin_path, uport, use_http2=False)
                 if proc is None:
@@ -680,7 +680,7 @@ def start() -> dict[str, Any]:
                 msg = f"usque_port_timeout: 127.0.0.1:{uport} did not open within 10s"
                 _write_state({"pid": None, "create_time": None, "last_error": msg})
                 stop()
-                kore_common.append_log(f"warp_embedded: {msg}", level="warn")
+                zencode_common.append_log(f"warp_embedded: {msg}", level="warn")
                 return {"ok": False, "msg": msg}
 
             ctime: float | None = None
@@ -702,10 +702,10 @@ def start() -> dict[str, Any]:
         if not ok_relay:
             _write_state({"last_error": relay_msg})
             stop()
-            kore_common.append_log(f"warp_embedded: {relay_msg}", level="warn")
+            zencode_common.append_log(f"warp_embedded: {relay_msg}", level="warn")
             return {"ok": False, "msg": relay_msg}
 
-        kore_common.append_log(
+        zencode_common.append_log(
             f"warp_embedded started: relay=127.0.0.1:{rport} usque=127.0.0.1:{uport} ({relay_msg})",
             level="info",
         )
@@ -721,7 +721,7 @@ def stop() -> dict[str, Any]:
         if kind == "mismatch":
             msg = "pid_mismatch"
             _write_state({"last_error": msg})
-            kore_common.append_log(
+            zencode_common.append_log(
                 f"warp_embedded stop refused: pid_mismatch for pid={st.get('pid')}",
                 level="warn",
             )
@@ -736,10 +736,10 @@ def stop() -> dict[str, Any]:
                     proc.kill()
                     proc.wait(timeout=2.0)
             except Exception as exc:
-                kore_common.append_log(f"warp_embedded stop kill warning: {exc}", level="warn")
+                zencode_common.append_log(f"warp_embedded stop kill warning: {exc}", level="warn")
 
         _write_state({"pid": None, "create_time": None})
-        kore_common.append_log("warp_embedded stopped", level="info")
+        zencode_common.append_log("warp_embedded stopped", level="info")
         return {"ok": True, "msg": "WARP embutido parado."}
 
 
@@ -778,7 +778,7 @@ def rotate() -> dict[str, Any]:
         res = start()
         if res.get("ok"):
             _write_state({"last_rotate": time.time(), "registered_at": time.time()})
-            kore_common.append_log("warp_embedded rotated identity successfully", level="info")
+            zencode_common.append_log("warp_embedded rotated identity successfully", level="info")
         return {"ok": bool(res.get("ok")), "msg": str(res.get("msg") or ""), "cooldown": False}
 
 

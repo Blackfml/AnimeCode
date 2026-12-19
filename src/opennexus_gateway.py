@@ -29,11 +29,11 @@ from pathlib import Path
 from typing import Any
 
 from ouc_common import DEST_DIR, EGRESS_EPOCH_FILE, LANE_DIR, OPENCODE_DATA_DIR, append_log, ensure_dirs
-import kore_bridge
-import kore_common
-import kore_platform
-import kore_providers
-import kore_wire
+import zencode_bridge
+import zencode_common
+import zencode_platform
+import zencode_providers
+import zencode_wire
 import opennexus_context
 import opennexus_impersonate
 import opennexus_memory
@@ -138,18 +138,18 @@ def _body_text(body_bytes: bytes, limit: int = 2048) -> str:
 
 def _load_settings() -> dict[str, Any]:
     try:
-        from kore_common import load_settings
+        from zencode_common import load_settings
         return load_settings()
     except Exception:  # noqa: BLE001
         return {}
 
 
 def _config_dir() -> Path:
-    return kore_platform.opencode_config_dir()
+    return zencode_platform.opencode_config_dir()
 
 
 def _opencode_config_path() -> Path:
-    return kore_platform.opencode_config_path()
+    return zencode_platform.opencode_config_path()
 
 
 # ---------------------------------------------------------------- cooldown state
@@ -309,13 +309,13 @@ def _config_providers_enabled() -> bool:
     """Providers com chave do config do OpenCode só são usados se habilitados.
 
     Desligado por padrão: o gateway usa apenas o lane `opencode` (free). Ligue com
-    a setting ``gateway_config_providers`` ou a env ``KORE_GATEWAY_CONFIG_PROVIDERS=1``.
+    a setting ``gateway_config_providers`` ou a env ``ZENCODE_GATEWAY_CONFIG_PROVIDERS=1``.
     """
-    raw = os.environ.get("KORE_GATEWAY_CONFIG_PROVIDERS")
+    raw = os.environ.get("ZENCODE_GATEWAY_CONFIG_PROVIDERS")
     if raw is not None:
         return raw.strip().lower() in ("1", "true", "yes", "on")
     try:
-        return bool(kore_common.load_settings().get("gateway_config_providers", False))
+        return bool(zencode_common.load_settings().get("gateway_config_providers", False))
     except Exception:  # noqa: BLE001
         return False
 
@@ -329,7 +329,7 @@ def _config_upstreams() -> list[dict[str, Any]]:
         if now - float(_PROVIDER_CACHE.get("at") or 0.0) < 30.0:
             return list(_PROVIDER_CACHE.get("items") or [])
     try:
-        items = kore_providers.config_upstreams()
+        items = zencode_providers.config_upstreams()
     except Exception:  # noqa: BLE001
         items = []
     with _PROVIDER_LOCK:
@@ -406,12 +406,12 @@ def _active_proxy_url() -> str | None:
             try:
                 import warp_aether
                 if warp_aether.ready_for_egress():
-                    return f"http://127.0.0.1:{kore_common.AETHER_RELAY_PORT}"
+                    return f"http://127.0.0.1:{zencode_common.AETHER_RELAY_PORT}"
             except Exception:  # noqa: BLE001
                 pass
             import warp_embedded
             if warp_embedded.ready_for_egress():
-                return f"http://127.0.0.1:{kore_common.EMBEDDED_RELAY_PORT}"
+                return f"http://127.0.0.1:{zencode_common.EMBEDDED_RELAY_PORT}"
             from ouc_common import current_warp_scope
             if current_warp_scope() == "isolated":
                 with socket.create_connection(("127.0.0.1", 40000), timeout=0.25):
@@ -462,7 +462,7 @@ def _probe_egress_ip(proxy_url: str | None, timeout: float = 3.0) -> str:
 
 
 def _allow_direct(settings: dict[str, Any]) -> bool:
-    raw = str(os.environ.get("KORE_GATEWAY_ALLOW_DIRECT") or "").strip().lower()
+    raw = str(os.environ.get("ZENCODE_GATEWAY_ALLOW_DIRECT") or "").strip().lower()
     if raw in ("1", "true", "yes", "on"):
         return True
     return bool(settings.get("gateway_allow_direct", False))
@@ -478,7 +478,7 @@ def _env_flag(name: str) -> bool | None:
 
 
 def _inplace_enabled(settings: dict[str, Any]) -> bool:
-    override = _env_flag("KORE_GATEWAY_INPLACE_RESET")
+    override = _env_flag("ZENCODE_GATEWAY_INPLACE_RESET")
     if override is not None:
         return override
     return bool(settings.get("gateway_inplace_reset", True))
@@ -594,7 +594,7 @@ _UA_VERSION: str | None = None
 _UA_VERSION_LOCK = threading.Lock()
 
 # x-opencode-project: sha1("directory:<path>") hex, estável por processo.
-_PROJECT_ID = kore_wire.project_id()
+_PROJECT_ID = zencode_wire.project_id()
 
 
 def _opencode_ua_version() -> str:
@@ -605,13 +605,13 @@ def _opencode_ua_version() -> str:
     with _UA_VERSION_LOCK:
         if _UA_VERSION:
             return _UA_VERSION
-        _UA_VERSION = kore_wire.ua_version()
+        _UA_VERSION = zencode_wire.ua_version()
         return _UA_VERSION
 
 
 def _wire_session_id() -> str:
     """Official 30-char descending SessionID (48-bit complement of (ms<<12)|counter + 14 base62)."""
-    return kore_wire.wire_session_id()
+    return zencode_wire.wire_session_id()
 
 
 def _extract_real_session_id(headers: Any, payload: dict[str, Any]) -> str:
@@ -744,12 +744,12 @@ def _upstream_headers(
     identity: dict[str, Any] | None = None,
 ) -> dict[str, str]:
     if auth == PRIMARY_AUTH_HEADER:
-        # Identidade de fio do cliente opencode (via kore_wire): Accept: */*,
+        # Identidade de fio do cliente opencode (via zencode_wire): Accept: */*,
         # User-Agent opencode/local/<ver>/cli, 4 headers de sessão com o mesmo sid,
         # x-opencode-project sha1("directory:<path>"), x-opencode-client: cli.
         sid = str((identity or {}).get("virtual_sid") or "") or _wire_session_id()
         proj = str((identity or {}).get("virtual_project") or "") or _PROJECT_ID
-        hdrs = kore_wire.wire_headers(
+        hdrs = zencode_wire.wire_headers(
             auth=auth,
             sid=sid,
             project=proj,
@@ -781,8 +781,8 @@ def _post_upstream(
 ) -> opennexus_impersonate.TransportResponse:
     """Route through Bun bridge when running (no CONNECT), else fall back to curl_cffi/http.client."""
     use_bridge = (not _UPSTREAM_OVERRIDE) and bool(settings.get("gateway_bridge_enabled", True))
-    if use_bridge and kore_bridge.is_running(timeout=0.25):
-        return kore_bridge.post(
+    if use_bridge and zencode_bridge.is_running(timeout=0.25):
+        return zencode_bridge.post(
             url,
             headers,
             body,
@@ -1086,7 +1086,7 @@ def _prepare_payload(raw_payload: dict[str, Any], settings: dict[str, Any]) -> t
     if mem_enabled and opennexus_memory.entries(key):
         out, injected = opennexus_memory.apply_with_meta(out, key)
         meta.update({"project": name, "key": key, "injected": injected})
-    if os.environ.get("KORE_MEMORY_DEBUG") == "1":
+    if os.environ.get("ZENCODE_MEMORY_DEBUG") == "1":
         for msg in (out.get("messages") or []):
             if isinstance(msg, dict) and str(msg.get("role") or "").lower() in ("system", "developer"):
                 opennexus_memory._write_debug_sample(opennexus_memory._extract_text(msg.get("content"), limit=4096))
@@ -1283,7 +1283,7 @@ class _GatewayHandler(BaseHTTPRequestHandler):
             if force_upstream_stream:
                 payload_step["stream"] = True
                 if not _UPSTREAM_OVERRIDE or bool(settings.get("gateway_enforce_wire_shape", False)):
-                    payload_step = kore_wire.ensure_wire_body_shape(payload_step)
+                    payload_step = zencode_wire.ensure_wire_body_shape(payload_step)
 
             body_bytes = json.dumps(payload_step, ensure_ascii=False).encode("utf-8")
             if _UPSTREAM_OVERRIDE:
@@ -1417,10 +1417,10 @@ class _GatewayHandler(BaseHTTPRequestHandler):
                     self.send_header("Content-Type", "text/event-stream; charset=utf-8")
                     self.send_header("Cache-Control", "no-cache, no-transform")
                     self.send_header("Connection", "close")
-                    self.send_header("X-Kore-Memory", _memory_header_value(mem_meta))
-                    self.send_header("X-Kore-Session-Epoch", str(identity.get("epoch", 0)))
+                    self.send_header("X-ZenCode-Memory", _memory_header_value(mem_meta))
+                    self.send_header("X-ZenCode-Session-Epoch", str(identity.get("epoch", 0)))
                     if inplace_attempts > 0:
-                        self.send_header("X-Kore-Inplace-Reset", str(inplace_attempts))
+                        self.send_header("X-ZenCode-Inplace-Reset", str(inplace_attempts))
                     self.end_headers()
                     try:
                         if is_sse and stream_iter is not None:
@@ -1469,10 +1469,10 @@ class _GatewayHandler(BaseHTTPRequestHandler):
                 self.send_header("Content-Type", out_ctype)
                 self.send_header("Content-Length", str(len(data)))
                 self.send_header("Cache-Control", "no-store")
-                self.send_header("X-Kore-Memory", _memory_header_value(mem_meta))
-                self.send_header("X-Kore-Session-Epoch", str(identity.get("epoch", 0)))
+                self.send_header("X-ZenCode-Memory", _memory_header_value(mem_meta))
+                self.send_header("X-ZenCode-Session-Epoch", str(identity.get("epoch", 0)))
                 if inplace_attempts > 0:
-                    self.send_header("X-Kore-Inplace-Reset", str(inplace_attempts))
+                    self.send_header("X-ZenCode-Inplace-Reset", str(inplace_attempts))
                 self.end_headers()
                 self.wfile.write(data)
                 return
@@ -1543,7 +1543,7 @@ def serve(
     _load_cooldowns()
     _VERBOSE = bool(verbose)
     settings = _load_settings()
-    env_port = (os.environ.get("KORE_GATEWAY_PORT") or "").strip()
+    env_port = (os.environ.get("ZENCODE_GATEWAY_PORT") or "").strip()
     if port is not None:
         base_port = int(port)
     elif env_port:
@@ -1687,8 +1687,8 @@ def status() -> dict[str, Any]:
         "base_url": f"http://{host}:{port}/v1",
         "uptime_seconds": uptime,
         "impersonate_available": opennexus_impersonate.is_available(),
-        "bridge": kore_bridge.status(),
-        "wire_assets": kore_wire.assets_status(),
+        "bridge": zencode_bridge.status(),
+        "wire_assets": zencode_wire.assets_status(),
         "requests": stats_copy["requests"],
         "failovers": stats_copy["failovers"],
         "rotations": stats_copy["rotations"],
@@ -1706,7 +1706,7 @@ def status() -> dict[str, Any]:
 
 # ---------------------------------------------------------------- provider registration
 def provider_config(port: int | None = None, *, v2: bool = True) -> dict[str, Any]:
-    """Build the opencode.json block for ``opennexus`` (Kore gateway) only.
+    """Build the opencode.json block for ``opennexus`` (ZenCode gateway) only.
 
     The native ``opencode`` provider and all other providers are left untouched.
     """
@@ -1954,7 +1954,7 @@ def unregister_provider(path: str | Path | None = None, port: int | None = None)
 
 
 def env_overrides(port: int | None = None) -> dict[str, str]:
-    """Return opt-in Kore gateway markers (never overrides OpenAI/OpenCode URLs)."""
+    """Return opt-in ZenCode gateway markers (never overrides OpenAI/OpenCode URLs)."""
     p = port if port is not None else _running_port()
     return {
         "OPENNEXUS_GATEWAY_URL": f"http://{DEFAULT_HOST}:{p}/v1",
@@ -1963,10 +1963,10 @@ def env_overrides(port: int | None = None) -> dict[str, str]:
 
 
 def _should_register_provider() -> bool:
-    """Register ``opennexus`` only inside Kore's own runtime or when explicitly enabled."""
+    """Register ``opennexus`` only inside ZenCode's own runtime or when explicitly enabled."""
     return (
-        os.environ.get("KORE_APP", "").strip() == "1"
-        or os.environ.get("KORE_GATEWAY_REGISTER", "").strip() == "1"
+        os.environ.get("ZENCODE_APP", "").strip() == "1"
+        or os.environ.get("ZENCODE_GATEWAY_REGISTER", "").strip() == "1"
     )
 
 
@@ -1974,7 +1974,7 @@ def start_for_mode() -> dict[str, Any]:
     """Start Bun bridge (best-effort), start gateway, wait for /health, and register provider."""
     settings = _load_settings()
     if bool(settings.get("gateway_bridge_enabled", True)):
-        br = kore_bridge.start()
+        br = zencode_bridge.start()
         if not br.get("ok") or not br.get("running"):
             _log(f"Bun bridge not started (falling back to curl_cffi): {br.get('error') or 'unavailable'}")
         else:
@@ -2013,7 +2013,7 @@ def stop_for_mode() -> dict[str, Any]:
     port = _running_port()
     stop()
     try:
-        kore_bridge.stop()
+        zencode_bridge.stop()
     except Exception:  # noqa: BLE001
         pass
     unreg = unregister_provider(port=port)
@@ -2038,7 +2038,7 @@ def probe_quota(
     t0 = time.monotonic()
     target_model = (model or DEFAULT_FREE_MODELS[0]).strip()
 
-    if not kore_bridge.is_running(timeout=0.4):
+    if not zencode_bridge.is_running(timeout=0.4):
         return {
             "ok": False,
             "inconclusive": True,
@@ -2048,7 +2048,7 @@ def probe_quota(
             "elapsed_ms": int((time.monotonic() - t0) * 1000),
         }
 
-    assets = kore_wire.assets_status()
+    assets = zencode_wire.assets_status()
     if not assets.get("complete") and not force:
         return {
             "ok": False,
@@ -2080,10 +2080,10 @@ def probe_quota(
                     "elapsed_ms": int((time.monotonic() - t0) * 1000),
                 }
 
-    payload_bytes = json.dumps(kore_wire.build_probe_payload(target_model), ensure_ascii=False).encode("utf-8")
-    hdrs = kore_wire.wire_headers(auth="public")
+    payload_bytes = json.dumps(zencode_wire.build_probe_payload(target_model), ensure_ascii=False).encode("utf-8")
+    hdrs = zencode_wire.wire_headers(auth="public")
     try:
-        resp = kore_bridge.post(
+        resp = zencode_bridge.post(
             _UPSTREAM_OVERRIDE or PRIMARY_UPSTREAM_URL,
             hdrs,
             payload_bytes,
@@ -2160,7 +2160,7 @@ def probe_quota(
 
 def self_test() -> dict[str, Any]:
     """Probe the primary public upstream endpoint (via Bun bridge when available, always stream:true)."""
-    if kore_bridge.is_running(timeout=0.3) and kore_wire.assets_status().get("complete"):
+    if zencode_bridge.is_running(timeout=0.3) and zencode_wire.assets_status().get("complete"):
         return probe_quota()
 
     payload = json.dumps({

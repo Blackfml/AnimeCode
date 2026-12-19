@@ -1,16 +1,16 @@
 ﻿$ErrorActionPreference = "Stop"
 $root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
-$srcExe = Join-Path $root "dist\KoreSetup.exe"
+$srcExe = Join-Path $root "dist\ZenCodeSetup.exe"
 if (-not (Test-Path $srcExe)) {
     Write-Error "Artefato não encontrado: $srcExe"
     exit 1
 }
 
-$port = if ($env:KORE_DAEMON_PORT) { [int]$env:KORE_DAEMON_PORT } else { 41990 }
+$port = if ($env:ZENCODE_DAEMON_PORT) { [int]$env:ZENCODE_DAEMON_PORT } else { 41990 }
 $base = "http://127.0.0.1:$port"
-$verifyDir = Join-Path $env:TEMP "kore_verify"
+$verifyDir = Join-Path $env:TEMP "zencode_verify"
 New-Item -ItemType Directory -Path $verifyDir -Force | Out-Null
-$copyExe = Join-Path $verifyDir "KoreSetup.exe"
+$copyExe = Join-Path $verifyDir "ZenCodeSetup.exe"
 Copy-Item $srcExe $copyExe -Force
 
 $passed = 0
@@ -28,7 +28,7 @@ function Check([string]$Name, [bool]$Ok, [string]$Detail) {
 }
 
 try {
-    # 1. Run --selftest from %TEMP%\kore_verify (bypasses Low Mandatory Label inherited in workspace dir)
+    # 1. Run --selftest from %TEMP%\zencode_verify (bypasses Low Mandatory Label inherited in workspace dir)
     $sw = [System.Diagnostics.Stopwatch]::StartNew()
     $p = Start-Process -FilePath $copyExe -ArgumentList "--selftest" -PassThru
     $done = $p.WaitForExit(130000)
@@ -41,17 +41,17 @@ try {
     }
 
     # 2. Check selftest.log phase markers
-    $stLog = Join-Path $env:LOCALAPPDATA "Kore\logs\selftest.log"
+    $stLog = Join-Path $env:LOCALAPPDATA "ZenCode\logs\selftest.log"
     $logTail = if (Test-Path $stLog) { (Get-Content $stLog -Tail 10) -join "`n" } else { "" }
     Check "selftest_log_phases" ($logTail -match "phase=done exit_code=0") "selftest.log=$stLog"
 
     # 3. Validate daemon auth / CORS / Host on $base
-    $tokFile = Join-Path $env:LOCALAPPDATA "Kore\run\daemon.token"
+    $tokFile = Join-Path $env:LOCALAPPDATA "ZenCode\run\daemon.token"
     $tok = if (Test-Path $tokFile) { (Get-Content $tokFile -Raw).Trim() } else { "" }
     Check "daemon_token_present" ($tok.Length -ge 24) "len=$($tok.Length)"
 
-    $cKoreNo = (& curl.exe -s -o NUL -w "%{http_code}" "$base/kore.js")
-    Check "auth_korejs_no_token" ($cKoreNo -eq "403") "http=$cKoreNo"
+    $cZenCodeNo = (& curl.exe -s -o NUL -w "%{http_code}" "$base/zencode.js")
+    Check "auth_zencodejs_no_token" ($cZenCodeNo -eq "403") "http=$cZenCodeNo"
 
     $cPostNo = (& curl.exe -s -X POST -H "Content-Type: application/json" -d "{}" -o NUL -w "%{http_code}" "$base/api/rotate")
     Check "auth_post_no_token" ($cPostNo -eq "403") "http=$cPostNo"
@@ -62,13 +62,13 @@ try {
     $cHealthNo = (& curl.exe -s -o NUL -w "%{http_code}" "$base/health")
     Check "auth_health_no_token" ($cHealthNo -eq "403") "http=$cHealthNo"
 
-    $cHealthOk = (& curl.exe -s -H "X-Kore-Token: $tok" -o NUL -w "%{http_code}" "$base/health")
+    $cHealthOk = (& curl.exe -s -H "X-ZenCode-Token: $tok" -o NUL -w "%{http_code}" "$base/health")
     Check "auth_health_with_token" ($cHealthOk -eq "200") "http=$cHealthOk"
 
-    $cKoreOk = (& curl.exe -s -o NUL -w "%{http_code}" "$base/kore.js?t=$tok")
-    Check "auth_korejs_with_token" ($cKoreOk -eq "200") "http=$cKoreOk"
+    $cZenCodeOk = (& curl.exe -s -o NUL -w "%{http_code}" "$base/zencode.js?t=$tok")
+    Check "auth_zencodejs_with_token" ($cZenCodeOk -eq "200") "http=$cZenCodeOk"
 
-    $optOut = (& curl.exe -s -i -X OPTIONS -H "Origin: oc://app" -H "Access-Control-Request-Method: GET" -H "Access-Control-Request-Headers: x-kore-token" "$base/api/status") -join "`n"
+    $optOut = (& curl.exe -s -i -X OPTIONS -H "Origin: oc://app" -H "Access-Control-Request-Method: GET" -H "Access-Control-Request-Headers: x-zencode-token" "$base/api/status") -join "`n"
     Check "cors_oc_origin" (($optOut -match "204") -and ($optOut -match "Access-Control-Allow-Origin:\s*oc://app")) "oc://app preflight"
 
     $cEvilOrig = (& curl.exe -s -H "Origin: https://evil.com" -o NUL -w "%{http_code}" "$base/api/status")
@@ -87,7 +87,7 @@ try {
     Remove-Item $verifyDir -Recurse -Force -ErrorAction SilentlyContinue
 }
 
-Write-Output "=== Kore Verification Summary ($passed passed, $failed failed) ==="
+Write-Output "=== ZenCode Verification Summary ($passed passed, $failed failed) ==="
 foreach ($line in $summary) { Write-Output $line }
 if ($failed -gt 0) { exit 1 }
 exit 0

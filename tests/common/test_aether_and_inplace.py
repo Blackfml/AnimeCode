@@ -17,7 +17,7 @@ SRC = ROOT / "src"
 if str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
 
-import kore_common
+import zencode_common
 import opennexus_gateway
 import opennexus_impersonate
 import warp_aether
@@ -135,8 +135,8 @@ def test_gateway_inplace_reset_on_429_preserves_same_chat(monkeypatch: pytest.Mo
         resp = conn.getresponse()
         raw = resp.read()
         assert resp.status == 200
-        assert resp.getheader("X-Kore-Inplace-Reset") == "1"
-        assert resp.getheader("X-Kore-Session-Epoch") == "1"
+        assert resp.getheader("X-ZenCode-Inplace-Reset") == "1"
+        assert resp.getheader("X-ZenCode-Session-Epoch") == "1"
         data = json.loads(raw.decode("utf-8"))
         assert data["choices"][0]["message"]["content"] == "recovered"
         conn.close()
@@ -202,7 +202,7 @@ def test_gateway_inplace_reset_on_sse_first_chunk_limit(monkeypatch: pytest.Monk
         resp = conn.getresponse()
         body = resp.read()
         assert resp.status == 200
-        assert resp.getheader("X-Kore-Inplace-Reset") == "1"
+        assert resp.getheader("X-ZenCode-Inplace-Reset") == "1"
         assert b'"content":"ok"' in body
         assert calls == 2
         conn.close()
@@ -212,11 +212,11 @@ def test_gateway_inplace_reset_on_sse_first_chunk_limit(monkeypatch: pytest.Monk
 
 # ---------------------------------------------------------------- Aether backend tests
 def test_warp_aether_status_without_binary(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(kore_common, "RUN_DIR", tmp_path / "run")
-    monkeypatch.setattr(kore_common, "KORE_DIR", tmp_path / "kore_home")
+    monkeypatch.setattr(zencode_common, "RUN_DIR", tmp_path / "run")
+    monkeypatch.setattr(zencode_common, "ZENCODE_DIR", tmp_path / "zencode_home")
     monkeypatch.setattr(warp_aether, "_assets_dir", lambda: tmp_path / "no_assets")
-    monkeypatch.setenv("KORE_AETHER_RELAY_PORT", str(_free_port()))
-    monkeypatch.setenv("KORE_AETHER_PROXY_PORT", str(_free_port()))
+    monkeypatch.setenv("ZENCODE_AETHER_RELAY_PORT", str(_free_port()))
+    monkeypatch.setenv("ZENCODE_AETHER_PROXY_PORT", str(_free_port()))
     st = warp_aether.status()
     assert st["binary_ok"] is False
     assert st["ready"] is False
@@ -272,13 +272,13 @@ def test_warp_aether_escalation_and_argv(tmp_path: Path) -> None:
 
 def test_warp_aether_open_tunnel_fails_when_relay_down(monkeypatch: pytest.MonkeyPatch) -> None:
     dead_port = _free_port()
-    monkeypatch.setenv("KORE_AETHER_RELAY_PORT", str(dead_port))
+    monkeypatch.setenv("ZENCODE_AETHER_RELAY_PORT", str(dead_port))
     with pytest.raises(OSError):
         warp_aether.open_tunnel("example.com", 443, timeout=0.5)
 
 
 def test_warp_aether_relay_returns_502_when_proxy_down(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(kore_common, "RUN_DIR", tmp_path / "run")
+    monkeypatch.setattr(zencode_common, "RUN_DIR", tmp_path / "run")
     relay_port = _free_port()
     dead_proxy_port = _free_port()
     ok, _msg = warp_aether._start_relay_server(relay_port, dead_proxy_port)
@@ -309,8 +309,8 @@ def test_warp_aether_relay_returns_502_when_proxy_down(tmp_path: Path, monkeypat
 def test_warp_aether_stop_refuses_foreign_pid_mismatch(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     run_dir = tmp_path / "run"
     run_dir.mkdir(parents=True, exist_ok=True)
-    monkeypatch.setattr(kore_common, "RUN_DIR", run_dir)
-    kore_common.atomic_write_json(
+    monkeypatch.setattr(zencode_common, "RUN_DIR", run_dir)
+    zencode_common.atomic_write_json(
         run_dir / "warp_aether.json",
         {"pid": os.getpid(), "create_time": 1.0, "relay_port": None, "proxy_port": None},
     )
@@ -392,8 +392,8 @@ def test_gateway_two_inplace_retries_and_same_v6_escalation(monkeypatch: pytest.
         resp = conn.getresponse()
         raw = resp.read()
         assert resp.status == 200
-        assert resp.getheader("X-Kore-Inplace-Reset") == "2"
-        assert resp.getheader("X-Kore-Session-Epoch") == "2"
+        assert resp.getheader("X-ZenCode-Inplace-Reset") == "2"
+        assert resp.getheader("X-ZenCode-Session-Epoch") == "2"
         assert json.loads(raw)["choices"][0]["message"]["content"] == "ok-after-2"
         conn.close()
 
@@ -461,7 +461,7 @@ def test_gateway_sse_peek_skips_keepalive_comments(monkeypatch: pytest.MonkeyPat
         resp = conn.getresponse()
         body = resp.read()
         assert resp.status == 200
-        assert resp.getheader("X-Kore-Inplace-Reset") == "1"
+        assert resp.getheader("X-ZenCode-Inplace-Reset") == "1"
         assert b": ping" in body
         assert b'"content":"clean"' in body
         assert calls == 2
@@ -470,29 +470,29 @@ def test_gateway_sse_peek_skips_keepalive_comments(monkeypatch: pytest.MonkeyPat
         opennexus_gateway.stop()
 
 
-def test_kore_network_and_guard_rotate_via_aether_and_reconcile(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    import kore_network
+def test_zencode_network_and_guard_rotate_via_aether_and_reconcile(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    import zencode_network
     import warp_embedded
     import zen_guard
 
-    monkeypatch.setattr(kore_common, "RUN_DIR", tmp_path / "run")
-    monkeypatch.setattr(kore_common, "SETTINGS_FILE", tmp_path / "settings.json")
-    kore_common.save_settings({"warp_backend": "aether"})
+    monkeypatch.setattr(zencode_common, "RUN_DIR", tmp_path / "run")
+    monkeypatch.setattr(zencode_common, "SETTINGS_FILE", tmp_path / "settings.json")
+    zencode_common.save_settings({"warp_backend": "aether"})
 
-    # 1. kore_network.rotate_now escalates when 1st hop keeps same /64, succeeds on 2nd hop
-    net = kore_network.KoreNetworkEngine()
-    monkeypatch.setattr(kore_network, "_foreign_proxy_owner", lambda _p: None)
-    monkeypatch.setattr(kore_network, "is_port_open", lambda _h, _p: True)
-    monkeypatch.setattr(kore_network.proxy_chain, "get_egress_config", lambda: {"mode": "warp"})
-    monkeypatch.setattr(kore_network.auto_resume, "clear_opencode_free_limit", lambda: None)
-    monkeypatch.setattr(kore_network.auto_resume, "is_auto_resume_enabled", lambda: False)
+    # 1. zencode_network.rotate_now escalates when 1st hop keeps same /64, succeeds on 2nd hop
+    net = zencode_network.ZenCodeNetworkEngine()
+    monkeypatch.setattr(zencode_network, "_foreign_proxy_owner", lambda _p: None)
+    monkeypatch.setattr(zencode_network, "is_port_open", lambda _h, _p: True)
+    monkeypatch.setattr(zencode_network.proxy_chain, "get_egress_config", lambda: {"mode": "warp"})
+    monkeypatch.setattr(zencode_network.auto_resume, "clear_opencode_free_limit", lambda: None)
+    monkeypatch.setattr(zencode_network.auto_resume, "is_auto_resume_enabled", lambda: False)
 
     traces = iter([
         {"ip": "2606:4700:110:1111::1", "warp": "on"},  # initial
         {"ip": "2606:4700:110:1111::9", "warp": "on"},  # 1st hop: same /64!
         {"ip": "2606:4700:110:2222::1", "warp": "on"},  # 2nd hop (escalated): new /64!
     ])
-    monkeypatch.setattr(kore_network, "trace_service_proxy", lambda timeout=6.0: next(traces))
+    monkeypatch.setattr(zencode_network, "trace_service_proxy", lambda timeout=6.0: next(traces))
     monkeypatch.setattr(warp_aether, "ready_for_egress", lambda: True)
     rot_calls: list[bool] = []
 
@@ -529,7 +529,7 @@ def test_kore_network_and_guard_rotate_via_aether_and_reconcile(tmp_path: Path, 
     monkeypatch.setattr(warp_aether, "status", lambda: {"aether_pid": 99999})
     monkeypatch.setattr(warp_aether, "stop", lambda: (stopped_ae.append(1) or {"ok": True, "msg": "stopped"}))
     monkeypatch.setattr(warp_embedded, "status", lambda: {"usque_pid": None})
-    kore_common.save_settings({"warp_backend": "embedded"})
+    zencode_common.save_settings({"warp_backend": "embedded"})
     rec = net.reconcile_warp_backends()
     assert rec["resolved"] == "embedded"
     assert len(stopped_ae) == 1
@@ -538,9 +538,9 @@ def test_kore_network_and_guard_rotate_via_aether_and_reconcile(tmp_path: Path, 
 def test_aether_runtime_dll_block_falls_back_to_embedded_in_auto(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     import warp_embedded
 
-    monkeypatch.setattr(kore_common, "SETTINGS_FILE", tmp_path / "settings.json")
-    kore_common.save_settings({"warp_backend": "auto"})
-    monkeypatch.setattr(kore_common, "find_warp_cli", lambda: None)
+    monkeypatch.setattr(zencode_common, "SETTINGS_FILE", tmp_path / "settings.json")
+    zencode_common.save_settings({"warp_backend": "auto"})
+    monkeypatch.setattr(zencode_common, "find_warp_cli", lambda: None)
 
     class _CrashedProc:
         def poll(self) -> int:
@@ -605,7 +605,7 @@ def test_opencode_25_session_part_handoff_and_ptbr_wall_pipeline(
     sid = "ses_real_251_limit"
     con.execute(
         "INSERT INTO session_v2 VALUES (?, NULL, ?, ?, 'build', ?, NULL, 2000)",
-        (sid, "Refatorar Proxy Kore", str(proj_dir), json.dumps({"providerID": "opencode", "id": "deepseek-v4.1-flash-free"})),
+        (sid, "Refatorar Proxy ZenCode", str(proj_dir), json.dumps({"providerID": "opencode", "id": "deepseek-v4.1-flash-free"})),
     )
     # 1. First user prompt stored in OpenCode 2.5.1 metadata.displayText (no legacy d.text!)
     con.execute(
@@ -628,7 +628,7 @@ def test_opencode_25_session_part_handoff_and_ptbr_wall_pipeline(
             json.dumps({
                 "type": "tool",
                 "name": "execute",
-                "state": {"status": "completed", "input": {"code": "git status -s"}, "output": "M src/kore_network.py"},
+                "state": {"status": "completed", "input": {"code": "git status -s"}, "output": "M src/zencode_network.py"},
             }),
         ),
     )
@@ -671,7 +671,7 @@ def test_opencode_25_session_part_handoff_and_ptbr_wall_pipeline(
     md = chat_handoff.build_handoff(sid)
     assert "adicione suporte multi-hop no modulo de rede" in md
     assert "Inspecionei o modulo de rede e mapeei as portas." in md
-    assert "execute: git status -s -> M src/kore_network.py" in md
+    assert "execute: git status -s -> M src/zencode_network.py" in md
     assert "Vou checar as portas 41994 e 41995 antes de editar." in md
     assert "Pending user request interrupted by the limit" in md
     assert "agora implemente o fallback automatico e rode os testes" in md
@@ -713,10 +713,10 @@ def test_opencode_25_session_part_handoff_and_ptbr_wall_pipeline(
     assert continue_calls == []  # zero wasted 'continue' on dead limited chat!
 
 
-# ---------------------------------------------------------------- v1.0.19 Cross-process Aether & Kore Desktop detection tests
-def test_aether_start_relay_reuses_peer_kore_keeper(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(kore_common, "RUN_DIR", tmp_path / "run")
-    monkeypatch.setattr(kore_common, "KORE_DIR", tmp_path / "kore_home")
+# ---------------------------------------------------------------- v1.0.19 Cross-process Aether & ZenCode Desktop detection tests
+def test_aether_start_relay_reuses_peer_zencode_keeper(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(zencode_common, "RUN_DIR", tmp_path / "run")
+    monkeypatch.setattr(zencode_common, "ZENCODE_DIR", tmp_path / "zencode_home")
     warp_aether._stop_relay_server()
 
     srv = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
@@ -726,9 +726,9 @@ def test_aether_start_relay_reuses_peer_kore_keeper(tmp_path: Path, monkeypatch:
     try:
         peer_owner = {
             "pid": os.getpid() + 99999,
-            "name": "Kore.exe",
-            "exe": str((tmp_path / "kore_home" / "Kore.exe")),
-            "cmdline": f'"{tmp_path / "kore_home" / "Kore.exe"}" --worker keeper',
+            "name": "ZenCode.exe",
+            "exe": str((tmp_path / "zencode_home" / "ZenCode.exe")),
+            "cmdline": f'"{tmp_path / "zencode_home" / "ZenCode.exe"}" --worker keeper',
         }
         monkeypatch.setattr(warp_aether, "_find_port_owner", lambda p: peer_owner if int(p) == rport else None)
         ok, msg = warp_aether._start_relay_server(rport, rport + 1)
@@ -743,8 +743,8 @@ def test_aether_start_adopts_our_running_aether_when_state_pid_missing(
 ) -> None:
     run_dir = tmp_path / "run"
     run_dir.mkdir(parents=True, exist_ok=True)
-    monkeypatch.setattr(kore_common, "RUN_DIR", run_dir)
-    monkeypatch.setattr(kore_common, "KORE_DIR", tmp_path)
+    monkeypatch.setattr(zencode_common, "RUN_DIR", run_dir)
+    monkeypatch.setattr(zencode_common, "ZENCODE_DIR", tmp_path)
 
     bin_name, sha_name = warp_aether._binary_names()
     exe = tmp_path / bin_name
@@ -764,12 +764,12 @@ def test_aether_start_adopts_our_running_aether_when_state_pid_missing(
     pxy_sock.listen(1)
     pport = pxy_sock.getsockname()[1]
 
-    monkeypatch.setenv("KORE_AETHER_RELAY_PORT", str(rport))
-    monkeypatch.setenv("KORE_AETHER_PROXY_PORT", str(pport))
+    monkeypatch.setenv("ZENCODE_AETHER_RELAY_PORT", str(rport))
+    monkeypatch.setenv("ZENCODE_AETHER_PROXY_PORT", str(pport))
     warp_aether._stop_relay_server()
 
     # State has pid=None (simulating race window before keeper wrote pid, or stale state)
-    kore_common.atomic_write_json(
+    zencode_common.atomic_write_json(
         run_dir / "warp_aether.json",
         {"pid": None, "tier": "mim", "slot": 1, "last_error": f"port_occupied:{pport}"},
     )
@@ -777,9 +777,9 @@ def test_aether_start_adopts_our_running_aether_when_state_pid_missing(
     ident_slot = warp_aether._config_file(1)
     peer_keeper = {
         "pid": os.getpid() + 88888,
-        "name": "Kore.exe",
-        "exe": str(tmp_path / "Kore.exe"),
-        "cmdline": f'"{tmp_path / "Kore.exe"}" --worker keeper',
+        "name": "ZenCode.exe",
+        "exe": str(tmp_path / "ZenCode.exe"),
+        "cmdline": f'"{tmp_path / "ZenCode.exe"}" --worker keeper',
     }
     our_aether = {
         "pid": 43320,
@@ -819,8 +819,8 @@ def test_aether_refuses_foreign_tokencode_on_relay_or_proxy_port(
 ) -> None:
     run_dir = tmp_path / "run"
     run_dir.mkdir(parents=True, exist_ok=True)
-    monkeypatch.setattr(kore_common, "RUN_DIR", run_dir)
-    monkeypatch.setattr(kore_common, "KORE_DIR", tmp_path / "kore_home")
+    monkeypatch.setattr(zencode_common, "RUN_DIR", run_dir)
+    monkeypatch.setattr(zencode_common, "ZENCODE_DIR", tmp_path / "zencode_home")
 
     bin_name, sha_name = warp_aether._binary_names()
     exe = tmp_path / bin_name
@@ -852,8 +852,8 @@ def test_aether_refuses_foreign_tokencode_on_relay_or_proxy_port(
         assert "TokenCode.exe" in rel_msg
 
         # Case B: foreign process occupies proxy port (41995 equivalent)
-        monkeypatch.setenv("KORE_AETHER_RELAY_PORT", str(free_other))
-        monkeypatch.setenv("KORE_AETHER_PROXY_PORT", str(busy_port))
+        monkeypatch.setenv("ZENCODE_AETHER_RELAY_PORT", str(free_other))
+        monkeypatch.setenv("ZENCODE_AETHER_PROXY_PORT", str(busy_port))
         res = warp_aether.start()
         assert res["ok"] is False
         assert f"port_occupied:{busy_port}" in res["msg"]
@@ -863,7 +863,7 @@ def test_aether_refuses_foreign_tokencode_on_relay_or_proxy_port(
 
 
 @pytest.mark.skipif(os.name != "nt", reason="Windows desktop discovery only")
-def test_find_opencode_desktop_detects_kore_electron_only_with_app_asar(
+def test_find_opencode_desktop_detects_zencode_electron_only_with_app_asar(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     import ouc_common
@@ -874,7 +874,7 @@ def test_find_opencode_desktop_detects_kore_electron_only_with_app_asar(
     for d in (local_app, prog_files, prog_files_x86):
         d.mkdir(parents=True, exist_ok=True)
 
-    monkeypatch.setattr(kore_common, "LOCAL_APPDATA", local_app)
+    monkeypatch.setattr(zencode_common, "LOCAL_APPDATA", local_app)
     monkeypatch.setattr(ouc_common, "LOCAL_APPDATA", local_app)
     monkeypatch.setenv("ProgramFiles", str(prog_files))
     monkeypatch.setenv("ProgramFiles(x86)", str(prog_files_x86))
@@ -883,17 +883,17 @@ def test_find_opencode_desktop_detects_kore_electron_only_with_app_asar(
     import psutil
     monkeypatch.setattr(psutil, "process_iter", lambda *_a, **_kw: iter(()))
 
-    # 1. Backend-only Kore.exe WITHOUT resources/app.asar must NOT be mistaken for Electron Desktop
-    fake_backend = local_app / "Programs" / "Kore" / "Kore.exe"
+    # 1. Backend-only ZenCode.exe WITHOUT resources/app.asar must NOT be mistaken for Electron Desktop
+    fake_backend = local_app / "Programs" / "ZenCode" / "ZenCode.exe"
     fake_backend.parent.mkdir(parents=True, exist_ok=True)
     fake_backend.write_bytes(b"MZ-python-backend")
-    assert kore_common.find_opencode_desktop() is None
+    assert zencode_common.find_opencode_desktop() is None
 
-    # 2. Once resources/app.asar exists beside Programs/Kore/Kore.exe, it IS detected as Desktop
+    # 2. Once resources/app.asar exists beside Programs/ZenCode/ZenCode.exe, it IS detected as Desktop
     asar_file = fake_backend.parent / "resources" / "app.asar"
     asar_file.parent.mkdir(parents=True, exist_ok=True)
     asar_file.write_bytes(b"asar-archive")
-    found = kore_common.find_opencode_desktop()
+    found = zencode_common.find_opencode_desktop()
     assert found is not None
     assert Path(found) == fake_backend
 

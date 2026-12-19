@@ -17,7 +17,7 @@ def main() -> None:
     parser.add_argument("--skip-tests", action="store_true", help="omite os testes Python")
     args = parser.parse_args()
     if sys.platform != "linux":
-        parser.error("Este build requer Linux. No Windows use build_kore.ps1.")
+        parser.error("Este build requer Linux. No Windows use build_zencode.ps1.")
     source = Path(__file__).resolve().parents[2]
     output = source / "dist"
     if args.backend_only:
@@ -25,7 +25,7 @@ def main() -> None:
             subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider",
                             str(source / "tests/common"), str(source / "tests/linux")], cwd=source, check=True)
         build_backend(source, output)
-        print(f"Bundle gerado em {output / 'KoreSetup'} (mantenha o diretório completo)")
+        print(f"Bundle gerado em {output / 'ZenCodeSetup'} (mantenha o diretório completo)")
     else:
         command = [sys.executable, str(source / "scripts/build/appimage.py"),
                    "--source", str(source), "--output", str(output)]

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build the AnimeCode Mobile, PWA, Android and desktop icons from assets/branding/animecode-icon.jpg."""
+"""Build the ZenCode Mobile, PWA, Android and desktop icons from assets/branding/zencode-icon.jpg."""
 from __future__ import annotations
 
 from pathlib import Path
@@ -7,7 +7,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).resolve().parents[1]
-SRC = ROOT / "assets" / "branding" / "animecode-icon.jpg"
+SRC = ROOT / "assets" / "branding" / "zencode-icon.jpg"
 OUT = ROOT / "assets" / "mobile"
 BRANDING = ROOT / "assets" / "branding"
 BG = (8, 8, 8, 255)
@@ -55,19 +55,19 @@ def main() -> int:
     _render(source, 64, 1.0).save(
         OUT / "favicon.ico", format="ICO", sizes=[(16, 16), (32, 32), (48, 48), (64, 64)]
     )
-    _notification_icon().save(OUT / "ic_stat_animecode.png", format="PNG", optimize=True)
+    _notification_icon().save(OUT / "ic_stat_zencode.png", format="PNG", optimize=True)
 
     source.resize((256, 256), Image.Resampling.LANCZOS).save(
         BRANDING / "app.ico",
         format="ICO",
         sizes=[(16, 16), (24, 24), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)],
     )
-    source.resize((320, 320), Image.Resampling.LANCZOS).save(BRANDING / "kore-logo.png", format="PNG", optimize=True)
+    source.resize((320, 320), Image.Resampling.LANCZOS).save(BRANDING / "zencode-logo.png", format="PNG", optimize=True)
 
     for path in sorted(OUT.iterdir()):
         if path.is_file():
             print(f"{path.relative_to(ROOT)} {path.stat().st_size} bytes")
-    for path in (BRANDING / "app.ico", BRANDING / "kore-logo.png"):
+    for path in (BRANDING / "app.ico", BRANDING / "zencode-logo.png"):
         print(f"{path.relative_to(ROOT)} {path.stat().st_size} bytes")
     return 0
 

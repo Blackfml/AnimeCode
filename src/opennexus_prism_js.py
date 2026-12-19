@@ -26,19 +26,19 @@ PRISM_JS = r'''
   let mouseX = -9999, mouseY = -9999;
   let typingUntil = 0;
   let winBlurred = false, scanQueued = false, moveQueued = false, lastScanAt = 0, scanTimer = 0;
-  const modalVisible = () => !!document.querySelector('#koreBackdrop:not([hidden]),[data-component="dialog-v2"],[data-component="image-preview"]');
+  const modalVisible = () => !!document.querySelector('#zencodeBackdrop:not([hidden]),[data-component="dialog-v2"],[data-component="image-preview"]');
 
   const STYLE = document.createElement('style');
   STYLE.id = 'opennexus-prism-css';
   STYLE.textContent = `
     .nxp-mascot-dock,.nxp-hud-pill,.nxp-drawer,.nxp-home-card,[data-component=composer].nxp-rim-on{
-      --nxp-bg:color-mix(in srgb,var(--kore-panel,var(--v2-background-bg-layer-01,#0f1218)) 88%,transparent);
-      --nxp-card:var(--kore-raised,var(--v2-background-bg-layer-02,#151924));
-      --nxp-line:color-mix(in srgb,var(--kore-muted,var(--v2-border-border-base,var(--border-base,rgba(148,163,184,.26)))) 32%,transparent);
-      --nxp-text:var(--kore-text,var(--v2-text-text-base,var(--text-base,#e2e8f0)));
-      --nxp-muted:var(--kore-muted,var(--v2-text-text-muted,var(--text-weak,#94a3b8)));
-      --nxp-accent:var(--kore-accent,var(--v2-icon-icon-accent,var(--text-interactive-base,#a855f7)));
-      --nxp-on-accent:var(--kore-on-accent,var(--v2-text-text-inverse,var(--text-on-brand-base,#0b131e)));
+      --nxp-bg:color-mix(in srgb,var(--zencode-panel,var(--v2-background-bg-layer-01,#0f1218)) 88%,transparent);
+      --nxp-card:var(--zencode-raised,var(--v2-background-bg-layer-02,#151924));
+      --nxp-line:color-mix(in srgb,var(--zencode-muted,var(--v2-border-border-base,var(--border-base,rgba(148,163,184,.26)))) 32%,transparent);
+      --nxp-text:var(--zencode-text,var(--v2-text-text-base,var(--text-base,#e2e8f0)));
+      --nxp-muted:var(--zencode-muted,var(--v2-text-text-muted,var(--text-weak,#94a3b8)));
+      --nxp-accent:var(--zencode-accent,var(--v2-icon-icon-accent,var(--text-interactive-base,#a855f7)));
+      --nxp-on-accent:var(--zencode-on-accent,var(--v2-text-text-inverse,var(--text-on-brand-base,#0b131e)));
     }
     .nxp-mascot-dock{position:fixed;left:0;top:0;z-index:9985;display:none;align-items:flex-end;gap:6px;pointer-events:none;transition:opacity .2s ease}
     .nxp-pet{position:relative;pointer-events:auto;cursor:pointer;user-select:none;transition:transform .16s cubic-bezier(.22,1,.36,1)}
@@ -128,7 +128,7 @@ PRISM_JS = r'''
   // changes when the theme changes, so cache it and invalidate on that event.
   let cachedAccent = '';
   const invalidateAccent = () => { cachedAccent = ''; };
-  window.addEventListener('kore-theme-applied', invalidateAccent);
+  window.addEventListener('zencode-theme-applied', invalidateAccent);
   function themePetPalette(kind) {
     const base = PET_PALS[kind] || PET_PALS.clawd;
     const accent = cachedAccent || (cachedAccent = cssColorToHex(getComputedStyle(mascotDock).getPropertyValue('--nxp-accent')));
@@ -388,17 +388,17 @@ PRISM_JS = r'''
   function measureComposer() {
     const comp = findVisibleComposer();
     if (!comp) {
-      composerRect = null; window.__koreComposerRect = null;
-      window.dispatchEvent(new CustomEvent('kore-composer-rect', { detail: null }));
+      composerRect = null; window.__zencodeComposerRect = null;
+      window.dispatchEvent(new CustomEvent('zencode-composer-rect', { detail: null }));
       return null;
     }
     composerRect = comp.getBoundingClientRect();
-    window.__koreComposerRect = {
+    window.__zencodeComposerRect = {
       l: composerRect.left, r: composerRect.right, t: composerRect.top,
       w: composerRect.width, h: composerRect.height, at: performance.now(),
     };
     // The ASCII loop consumes this instead of measuring layout every tick.
-    window.dispatchEvent(new CustomEvent('kore-composer-rect', { detail: window.__koreComposerRect }));
+    window.dispatchEvent(new CustomEvent('zencode-composer-rect', { detail: window.__zencodeComposerRect }));
     return composerRect;
   }
 
@@ -633,7 +633,7 @@ PRISM_JS = r'''
   // iterated every added/removed node with matches()/querySelector() on each
   // chat delta; that scan itself was the hot path. Check only the mutation
   // target (O(records)) to ignore our own HUD writes and avoid a feedback loop.
-  const SELF_SELECTOR = '#koreBackdrop,[data-component="dialog-v2"],[data-component="image-preview"],[class*="nxp-"]';
+  const SELF_SELECTOR = '#zencodeBackdrop,[data-component="dialog-v2"],[data-component="image-preview"],[class*="nxp-"]';
   const mo = new MutationObserver(records => {
     if (records.some(r => r.target && r.target.nodeType === 1 && r.target.closest && r.target.closest(SELF_SELECTOR))) return;
     queueScan();
@@ -649,7 +649,7 @@ PRISM_JS = r'''
       disposed = true;
       mo.disconnect();
       clearTimeout(scanTimer);
-      window.removeEventListener('kore-theme-applied', invalidateAccent);
+      window.removeEventListener('zencode-theme-applied', invalidateAccent);
       clearInterval(petTimer);
       clearInterval(statsTimer);
       window.removeEventListener('mousemove', onMove);

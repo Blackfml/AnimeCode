@@ -8,11 +8,11 @@ SRC = ROOT / "src"
 if str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
 
-from kore_ui_js import build_kore_bundle_js
+from zencode_ui_js import build_zencode_bundle_js
 
 
-def test_kore_modal_has_adaptive_mobile_css() -> None:
-    ui = (ROOT / "src" / "kore_ui_js.py").read_text(encoding="utf-8")
+def test_zencode_modal_has_adaptive_mobile_css() -> None:
+    ui = (ROOT / "src" / "zencode_ui_js.py").read_text(encoding="utf-8")
     start = ui.index("style.textContent = `")
     css = ui[start + len("style.textContent = `"):]
     css = css[:css.index("\n  `;")]
@@ -29,7 +29,7 @@ def test_kore_modal_has_adaptive_mobile_css() -> None:
     assert "flex-wrap:wrap" in css
     assert "overflow-wrap:anywhere" in css
     assert "@media(max-width:720px)" not in css
-    assert "krAgentPrompt" in build_kore_bundle_js()
+    assert "krAgentPrompt" in build_zencode_bundle_js()
 
     # Celulares: abas horizontais roláveis, alvos de toque maiores, safe areas,
     # campos de formulário sem overflow e listas de temas em 2 colunas.
@@ -58,8 +58,8 @@ def test_apk_webview_disables_system_font_inflation_and_keeps_viewport() -> None
 
 
 def test_mobile_tabbar_and_split_runtime_contract() -> None:
-    ui = (ROOT / "src" / "kore_ui_js.py").read_text(encoding="utf-8")
-    js = build_kore_bundle_js()
+    ui = (ROOT / "src" / "zencode_ui_js.py").read_text(encoding="utf-8")
+    js = build_zencode_bundle_js()
     assert "kr-mt-tab" in ui and "kr-split-pane" in ui
     assert "html[data-kr-tabbar=\"1\"] [data-slot=\"titlebar-v2\"]" in js
     assert "html[data-kr-embed=\"1\"] [data-slot=\"titlebar-v2\"]" in js
@@ -81,12 +81,12 @@ def test_mobile_tabbar_and_split_runtime_contract() -> None:
         "hasAttribute('data-kr-split-pane')",
         "function minimizeTab(key)",
         "function restoreMinTab(key)",
-        "kore.mobile.minimized.v1",
-        "minTray.id = 'koreMinTray'",
+        "zencode.mobile.minimized.v1",
+        "minTray.id = 'zencodeMinTray'",
         "Escolha uma sessão…",
     ):
         assert marker in ui, marker
     assert "[data-slot=\"tab-close\"] button" not in ui
     assert "setAttribute('data-kr-embed', '1')" in ui
     assert "setAttribute('data-kr-split', '1')" in ui
-    assert "window.__koreMobile" in ui
+    assert "window.__zencodeMobile" in ui

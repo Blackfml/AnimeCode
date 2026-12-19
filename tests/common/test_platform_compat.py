@@ -77,29 +77,29 @@ def test_inspect_tracked_usque_accepts_platform_process_name(monkeypatch: pytest
 
 
 def test_android_apk_open_url_writes_native_bridge_file(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    import kore_platform
+    import zencode_platform
 
     target = tmp_path / "run" / "android-open-url"
-    monkeypatch.setattr(kore_platform, "IS_ANDROID", True)
-    monkeypatch.setattr(kore_platform, "IS_APK", True)
-    monkeypatch.setenv("KORE_ANDROID_OPEN_URL_FILE", str(target))
+    monkeypatch.setattr(zencode_platform, "IS_ANDROID", True)
+    monkeypatch.setattr(zencode_platform, "IS_APK", True)
+    monkeypatch.setenv("ZENCODE_ANDROID_OPEN_URL_FILE", str(target))
 
-    assert kore_platform.open_external_url("https://example.com/a?b=1") is True
+    assert zencode_platform.open_external_url("https://example.com/a?b=1") is True
     assert target.read_text(encoding="utf-8") == "https://example.com/a?b=1\n"
-    assert kore_platform.open_external_url("javascript:alert(1)") is False
+    assert zencode_platform.open_external_url("javascript:alert(1)") is False
 
 
 def test_android_autostart_is_noop_in_apk(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    import kore_common
+    import zencode_common
 
-    monkeypatch.setattr(kore_common, "IS_APK", True)
+    monkeypatch.setattr(zencode_common, "IS_APK", True)
     monkeypatch.setattr(Path, "home", classmethod(lambda cls: tmp_path))
 
-    ok, message = kore_common.set_autostart(True, "kore-mobile start")
+    ok, message = zencode_common.set_autostart(True, "zencode-mobile start")
     assert ok is False
     assert "APK" in message
     assert not (tmp_path / ".termux").exists()
 
-    ok, _ = kore_common.set_autostart(False, "")
+    ok, _ = zencode_common.set_autostart(False, "")
     assert ok is True
     assert not (tmp_path / ".termux").exists()

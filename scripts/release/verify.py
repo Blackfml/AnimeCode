@@ -68,10 +68,10 @@ def main() -> None:
     directory = args.directory or ROOT / "dist"
     release = load_release(ROOT / CHANGELOG_PATH)
     if args.platform == "windows":
-        artifact = directory / f"KoreSetup-{release.version}-x64.exe"
+        artifact = directory / f"ZenCodeSetup-{release.version}-x64.exe"
         verify_checksum(artifact, b"MZ")
     else:
-        artifact = directory / f"Kore-{release.version}-x86_64.AppImage"
+        artifact = directory / f"ZenCode-{release.version}-x86_64.AppImage"
         verify_checksum(artifact, b"\x7fELF")
         manifest = json.loads(artifact.with_suffix(".AppImage.json").read_text(encoding="utf-8"))
         if manifest["version"] != release.version or manifest["elf_audit"]["nix_linked_paths"]:

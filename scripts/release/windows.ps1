@@ -1,7 +1,7 @@
 ﻿param(
   [Parameter(Mandatory = $true)]
   [string]$Version,
-  [string]$Notes = "Atualização do Kore."
+  [string]$Notes = "Atualização do ZenCode."
 )
 
 $ErrorActionPreference = "Stop"
@@ -9,12 +9,12 @@ $Root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $AppDir = Join-Path $Root "Opencode\opencode-dev\dist\desktop\app"
 $ReleaseDir = Join-Path $Root "dist\releases"
 
-if (-not (Test-Path (Join-Path $AppDir "Kore Dev.exe"))) {
-  throw "Build não encontrado em $AppDir. Feche o Kore Dev.exe e rode bun run build && bun run pack em Opencode\opencode-dev\packages\desktop primeiro."
+if (-not (Test-Path (Join-Path $AppDir "ZenCode Dev.exe"))) {
+  throw "Build não encontrado em $AppDir. Feche o ZenCode Dev.exe e rode bun run build && bun run pack em Opencode\opencode-dev\packages\desktop primeiro."
 }
 
 New-Item -ItemType Directory -Force -Path $ReleaseDir | Out-Null
-$ZipName = "Kore-win-x64.zip"
+$ZipName = "ZenCode-win-x64.zip"
 $ZipPath = Join-Path $ReleaseDir $ZipName
 if (Test-Path $ZipPath) { Remove-Item $ZipPath -Force }
 

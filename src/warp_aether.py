@@ -22,8 +22,8 @@ import threading
 import time
 from typing import Any
 
-import kore_common
-from kore_platform import IS_ANDROID
+import zencode_common
+from zencode_platform import IS_ANDROID
 import win_job
 
 _CREATE_NO_WINDOW = 0x08000000 if os.name == "nt" else 0
@@ -37,7 +37,7 @@ _VALID_NOIZE: tuple[str, ...] = ("off", "light", "firewall", "balanced", "gfw", 
 
 _LOCK = threading.RLock()
 _OP_TLS = threading.local()
-_AETHER_MUTEX_NAME = "Local\\Kore-Aether-Op"
+_AETHER_MUTEX_NAME = "Local\\ZenCode-Aether-Op"
 _RELAY_SERVER: ThreadingHTTPServer | None = None
 _RELAY_THREAD: threading.Thread | None = None
 _RELAY_BOUND_PORT: int | None = None
@@ -126,7 +126,7 @@ def _aether_op_lock(timeout: float = 35.0):
 
 
 def _run_dir() -> Path:
-    return kore_common.RUN_DIR
+    return zencode_common.RUN_DIR
 
 
 def _state_file() -> Path:
@@ -143,23 +143,23 @@ def _config_file(slot: int = 0) -> Path:
 
 
 def _relay_port() -> int:
-    raw = os.environ.get("KORE_AETHER_RELAY_PORT")
+    raw = os.environ.get("ZENCODE_AETHER_RELAY_PORT")
     if raw:
         try:
             return int(raw)
         except ValueError:
             pass
-    return int(kore_common.AETHER_RELAY_PORT)
+    return int(zencode_common.AETHER_RELAY_PORT)
 
 
 def _proxy_port() -> int:
-    raw = os.environ.get("KORE_AETHER_PROXY_PORT")
+    raw = os.environ.get("ZENCODE_AETHER_PROXY_PORT")
     if raw:
         try:
             return int(raw)
         except ValueError:
             pass
-    return int(kore_common.AETHER_PROXY_PORT)
+    return int(zencode_common.AETHER_PROXY_PORT)
 
 
 def _socks_port() -> int:
@@ -259,7 +259,7 @@ def _write_state(patch: dict[str, Any]) -> dict[str, Any]:
         if k in cur:
             cur[k] = v
     try:
-        kore_common.atomic_write_json(_state_file(), cur)
+        zencode_common.atomic_write_json(_state_file(), cur)
     except OSError:
         pass
     return cur
@@ -267,7 +267,7 @@ def _write_state(patch: dict[str, Any]) -> dict[str, Any]:
 
 def _resolve_backend() -> tuple[str, str]:
     """Return (configured_backend, resolved_backend) where resolved is 'aether', 'cli', or 'embedded'."""
-    cfg = kore_common.load_settings()
+    cfg = zencode_common.load_settings()
     raw = str(cfg.get("warp_backend") or "auto").strip().lower()
     if raw not in ("auto", "aether", "cli", "embedded"):
         raw = "auto"
@@ -298,30 +298,30 @@ def enabled() -> bool:
 
 
 def _configured_mode() -> str:
-    env_raw = str(os.environ.get("KORE_AETHER_MODE") or "").strip().lower()
+    env_raw = str(os.environ.get("ZENCODE_AETHER_MODE") or "").strip().lower()
     if env_raw in _VALID_MODES:
         return env_raw
-    cfg = kore_common.load_settings()
+    cfg = zencode_common.load_settings()
     raw = str(cfg.get("aether_mode") or "auto").strip().lower()
     return raw if raw in _VALID_MODES else "auto"
 
 
 def _configured_noize() -> str:
-    env_raw = str(os.environ.get("KORE_AETHER_NOIZE") or "").strip().lower()
+    env_raw = str(os.environ.get("ZENCODE_AETHER_NOIZE") or "").strip().lower()
     if env_raw in _VALID_NOIZE:
         return env_raw
-    cfg = kore_common.load_settings()
+    cfg = zencode_common.load_settings()
     raw = str(cfg.get("aether_noize") or "balanced").strip().lower()
     return raw if raw in _VALID_NOIZE else "balanced"
 
 
 def _configured_h2() -> bool:
-    env_raw = str(os.environ.get("KORE_AETHER_H2") or "").strip().lower()
+    env_raw = str(os.environ.get("ZENCODE_AETHER_H2") or "").strip().lower()
     if env_raw in ("1", "true", "yes", "on"):
         return True
     if env_raw in ("0", "false", "no", "off"):
         return False
-    cfg = kore_common.load_settings()
+    cfg = zencode_common.load_settings()
     return bool(cfg.get("aether_h2", False))
 
 
@@ -390,14 +390,14 @@ def _inspect_tracked_aether(state: dict[str, Any]) -> tuple[str, Any]:
 
 def _find_port_owner(port: int) -> dict[str, Any] | None:
     try:
-        import kore_network
-        return kore_network._find_tcp_listener_owner(int(port))
+        import zencode_network
+        return zencode_network._find_tcp_listener_owner(int(port))
     except Exception:
         return None
 
 
-def _is_our_kore_process(owner: dict[str, Any] | None) -> bool:
-    """True when `owner` belongs to this Kore install (daemon, keeper, setup, or test runner)."""
+def _is_our_zencode_process(owner: dict[str, Any] | None) -> bool:
+    """True when `owner` belongs to this ZenCode install (daemon, keeper, setup, or test runner)."""
     if not owner:
         return False
     if owner.get("pid") == os.getpid():
@@ -408,30 +408,30 @@ def _is_our_kore_process(owner: dict[str, Any] | None) -> bool:
     if "tokencode" in exe_l or "tokencode" in cmd_l or "tokencode" in name_l:
         return False
     try:
-        import kore_network
-        if kore_network._is_our_proxy_owner(owner):
+        import zencode_network
+        if zencode_network._is_our_proxy_owner(owner):
             return True
     except Exception:
         pass
-    kore_dir_l = str(kore_common.KORE_DIR).lower()
-    if exe_l and exe_l.startswith(kore_dir_l):
+    zencode_dir_l = str(zencode_common.ZENCODE_DIR).lower()
+    if exe_l and exe_l.startswith(zencode_dir_l):
         return True
     exe_base = exe_l.rstrip("/\\").rsplit("/", 1)[-1].rsplit("\\", 1)[-1]
-    if exe_base in ("kore.exe", "koresetup.exe", "kore", "kore-daemon", "koresetup", "kore-setup") or name_l in (
-        "kore.exe",
-        "koresetup.exe",
-        "kore",
-        "kore-daemon",
+    if exe_base in ("zencode.exe", "zencodesetup.exe", "zencode", "zencode-daemon", "zencodesetup", "zencode-setup") or name_l in (
+        "zencode.exe",
+        "zencodesetup.exe",
+        "zencode",
+        "zencode-daemon",
     ):
-        if ("--daemon" in cmd_l or "--worker keeper" in cmd_l or kore_dir_l in exe_l or "programs\\kore\\" in exe_l):
+        if ("--daemon" in cmd_l or "--worker keeper" in cmd_l or zencode_dir_l in exe_l or "programs\\zencode\\" in exe_l):
             return True
-    if "python" in name_l and ("kore_daemon" in cmd_l or "warp_keeper" in cmd_l or "kore_setup" in cmd_l):
+    if "python" in name_l and ("zencode_daemon" in cmd_l or "warp_keeper" in cmd_l or "zencode_setup" in cmd_l):
         return True
     return False
 
 
 def _is_our_aether_process(owner: dict[str, Any] | None) -> bool:
-    """True when `owner` is an `aether` binary spawned for this Kore installation's identity directory."""
+    """True when `owner` is an `aether` binary spawned for this ZenCode installation's identity directory."""
     if not owner:
         return False
     name_l = str(owner.get("name") or "").lower()
@@ -448,11 +448,11 @@ def _is_our_aether_process(owner: dict[str, Any] | None) -> bool:
     if "tokencode" in cmd_l or "tokencode" in exe_l:
         return False
     ident_dir_l = str(_identity_dir()).lower().replace("/", "\\")
-    kore_dir_l = str(kore_common.KORE_DIR).lower().replace("/", "\\")
+    zencode_dir_l = str(zencode_common.ZENCODE_DIR).lower().replace("/", "\\")
     cmd_norm = cmd_l.replace("/", "\\")
     if ident_dir_l in cmd_norm:
         return True
-    if "aether-slot" in cmd_norm and (kore_dir_l in cmd_norm or "\\kore\\run\\aether" in cmd_norm):
+    if "aether-slot" in cmd_norm and (zencode_dir_l in cmd_norm or "\\zencode\\run\\aether" in cmd_norm):
         return True
     tracked_pid = _read_state().get("pid")
     try:
@@ -499,7 +499,7 @@ def _check_port_owner(
     port: int,
     allow_self: bool = True,
     allow_aether_pid: int | None = None,
-    allow_peer_kore: bool = False,
+    allow_peer_zencode: bool = False,
     allow_our_aether: bool = False,
 ) -> tuple[bool, str]:
     """Verify nobody foreign owns `port`. Returns (ok, error_detail)."""
@@ -513,7 +513,7 @@ def _check_port_owner(
         return True, ""
     if allow_aether_pid and pid == allow_aether_pid:
         return True, ""
-    if allow_peer_kore and _is_our_kore_process(owner):
+    if allow_peer_zencode and _is_our_zencode_process(owner):
         return True, ""
     if allow_our_aether and _is_our_aether_process(owner):
         return True, ""
@@ -694,8 +694,8 @@ def _start_relay_server(relay_port: int, target_proxy_port: int) -> tuple[bool, 
             _stop_relay_server()
         if _port_open(relay_port, timeout=0.2):
             owner = _find_port_owner(relay_port)
-            if owner and _is_our_kore_process(owner) and owner.get("pid") != os.getpid():
-                # Peer Kore process (e.g. `Kore.exe --worker keeper`) already hosts the relay on :41994!
+            if owner and _is_our_zencode_process(owner) and owner.get("pid") != os.getpid():
+                # Peer ZenCode process (e.g. `ZenCode.exe --worker keeper`) already hosts the relay on :41994!
                 return True, "relay_reused_peer"
             if owner and owner.get("pid") != os.getpid():
                 return False, _format_owner_err(relay_port, owner)
@@ -706,12 +706,12 @@ def _start_relay_server(relay_port: int, target_proxy_port: int) -> tuple[bool, 
         try:
             srv = _RelayServer(("127.0.0.1", relay_port), _make_relay_handler(target_proxy_port))
         except OSError as exc:
-            # Double-check if peer Kore bound the port right between our check and bind()
+            # Double-check if peer ZenCode bound the port right between our check and bind()
             owner = _find_port_owner(relay_port)
-            if owner and _is_our_kore_process(owner) and owner.get("pid") != os.getpid():
+            if owner and _is_our_zencode_process(owner) and owner.get("pid") != os.getpid():
                 return True, "relay_reused_peer"
             return False, f"relay_bind_failed:{relay_port}:{exc}"
-        t = threading.Thread(target=srv.serve_forever, name="kore-aether-relay", daemon=True)
+        t = threading.Thread(target=srv.serve_forever, name="zencode-aether-relay", daemon=True)
         t.start()
         _RELAY_SERVER = srv
         _RELAY_THREAD = t
@@ -877,7 +877,7 @@ def _probe_proxy_trace(proxy_port: int, timeout: float = 4.0) -> dict[str, str]:
         req = (
             b"GET http://www.cloudflare.com/cdn-cgi/trace HTTP/1.1\r\n"
             b"Host: www.cloudflare.com\r\n"
-            b"User-Agent: Kore-Aether-Probe/1.0\r\n"
+            b"User-Agent: ZenCode-Aether-Probe/1.0\r\n"
             b"Connection: close\r\n\r\n"
         )
         sock.sendall(req)
@@ -1063,7 +1063,7 @@ def start(tier: str | None = None, slot: int | None = None) -> dict[str, Any]:
                 }
             _terminate_proc(existing)
 
-        # 2. Check if our own Kore Aether already owns `pport` (e.g. spawned by keeper while state had pid=None)
+        # 2. Check if our own ZenCode Aether already owns `pport` (e.g. spawned by keeper while state had pid=None)
         if _port_open(pport, timeout=0.2):
             owner = _find_port_owner(pport)
             if owner:

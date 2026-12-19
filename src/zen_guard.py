@@ -163,7 +163,7 @@ def _load_state() -> dict:
 
 
 def _sync_external_state(state: dict) -> None:
-    """Merge blacklist, hop counters, and pending sessions written to state.json by kore_daemon."""
+    """Merge blacklist, hop counters, and pending sessions written to state.json by zencode_daemon."""
     if not GUARD_STATE_FILE.is_file():
         return
     try:

@@ -1,4 +1,4 @@
-"""Optional Gemini-inspired theme and structural CSS for AnimeCode."""
+"""Optional Gemini-inspired theme and structural CSS for ZenCode."""
 from __future__ import annotations
 
 GEMINI_ID = "gemini"
@@ -56,7 +56,7 @@ __G__ ::-webkit-scrollbar-thumb {
 }
 __G__ ::-webkit-scrollbar-track { background: transparent; }
 
-__G__ :is(.kore-prism-home-card, .kore-composer-pets, .kore-prism-rim, .nxp-home-card, .nxp-mascot-dock, .nxp-rim-line, .nxp-rim-spot) {
+__G__ :is(.zencode-prism-home-card, .zencode-composer-pets, .zencode-prism-rim, .nxp-home-card, .nxp-mascot-dock, .nxp-rim-line, .nxp-rim-spot) {
   display: none !important;
 }
 
@@ -551,7 +551,7 @@ __G__ [data-slot="sidebar-header"] { background: transparent !important; }
     width: 19px !important;
     height: 19px !important;
   }
-  __G__:has([data-slot="mobile-drawer-content"]:not([data-closed])) #koreFab { display: none !important; }
+  __G__:has([data-slot="mobile-drawer-content"]:not([data-closed])) #zencodeFab { display: none !important; }
 
   __G__ [data-kr-mount="1"][data-kr-dock="1"] {
     display: flex !important;

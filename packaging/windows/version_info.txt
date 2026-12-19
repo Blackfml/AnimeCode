@@ -15,12 +15,12 @@ VSVersionInfo(
       StringTable(
         u'040904B0',
         [
-          StringStruct(u'CompanyName', u'Kore'),
-          StringStruct(u'FileDescription', u'Kore Setup & OpenCode Integration'),
+          StringStruct(u'CompanyName', u'ZenCode'),
+          StringStruct(u'FileDescription', u'ZenCode Setup & OpenCode Integration'),
           StringStruct(u'FileVersion', u'1.0.19.0'),
-          StringStruct(u'InternalName', u'KoreSetup'),
-          StringStruct(u'OriginalFilename', u'KoreSetup.exe'),
-          StringStruct(u'ProductName', u'Kore'),
+          StringStruct(u'InternalName', u'ZenCodeSetup'),
+          StringStruct(u'OriginalFilename', u'ZenCodeSetup.exe'),
+          StringStruct(u'ProductName', u'ZenCode'),
           StringStruct(u'ProductVersion', u'1.0.19.0'),
         ]
       )

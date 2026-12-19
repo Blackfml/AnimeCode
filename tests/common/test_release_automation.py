@@ -42,7 +42,7 @@ def test_metadata_cli_reads_nested_source_and_ignores_old_root_file(tmp_path, mo
 
 def test_artifact_cli_reads_version_from_release_directory(tmp_path, monkeypatch):
     write_changelog(tmp_path)
-    artifact = tmp_path / "KoreSetup-2.3.4-x64.exe"
+    artifact = tmp_path / "ZenCodeSetup-2.3.4-x64.exe"
     artifact.write_bytes(b"MZtest")
     digest = hashlib.sha256(artifact.read_bytes()).hexdigest()
     artifact.with_name(artifact.name + ".sha256").write_text(
@@ -80,7 +80,7 @@ def test_emits_authored_markdown_without_evaluating_or_rewriting_it(tmp_path):
 
 @pytest.fixture
 def build_source(tmp_path):
-    for name in ("src/kore_common.py", "packaging/windows/version_info.txt"):
+    for name in ("src/zencode_common.py", "packaging/windows/version_info.txt"):
         target = tmp_path / name
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(ROOT / name, target)
@@ -88,7 +88,7 @@ def build_source(tmp_path):
 
 
 def test_prepares_both_platform_versions_without_importing_application(build_source):
-    common = build_source / "src/kore_common.py"
+    common = build_source / "src/zencode_common.py"
     common.write_text('raise AssertionError("must not import")\nVERSION = "1.0.15"\n', encoding="utf-8")
     release = load_release(write_changelog(build_source))
     prepare_build(build_source, release)
@@ -104,7 +104,7 @@ def test_prepares_both_platform_versions_without_importing_application(build_sou
 
 def test_invalid_resource_does_not_partially_change_source(build_source):
     release = load_release(write_changelog(build_source))
-    common = build_source / "src/kore_common.py"
+    common = build_source / "src/zencode_common.py"
     before = common.read_bytes()
     (build_source / "packaging/windows/version_info.txt").write_text("broken", encoding="utf-8")
     with pytest.raises(ValueError):
@@ -113,7 +113,7 @@ def test_invalid_resource_does_not_partially_change_source(build_source):
 
 
 def test_rejects_corrupted_or_misnamed_artifacts(tmp_path):
-    artifact = tmp_path / "KoreSetup-2.3.4-x64.exe"
+    artifact = tmp_path / "ZenCodeSetup-2.3.4-x64.exe"
     artifact.write_bytes(b"MZtest")
     digest = hashlib.sha256(artifact.read_bytes()).hexdigest()
     checksum = artifact.with_name(artifact.name + ".sha256")

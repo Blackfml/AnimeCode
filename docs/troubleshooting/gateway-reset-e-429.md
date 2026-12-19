@@ -37,7 +37,7 @@ seção 5.
 
 ### O que o reset É
 
-O "Reset" do LarpCode (e agora do Kore) é **apenas**:
+O "Reset" do LarpCode (e agora do ZenCode) é **apenas**:
 
 1. **Rotacionar o egress** — novo registro WARP (`warp-cli` re-register + novo
    túnel) ou novo circuito Tor (`SIGNAL NEWNYM` + reciclagem do pool de
@@ -46,7 +46,7 @@ O "Reset" do LarpCode (e agora do Kore) é **apenas**:
    `clearFreeLimit()`): identidade nova pode ter quota nova, então o próximo
    request volta a sondar o `opencode.ai` imediatamente.
 
-No Kore isso acontece em dois lugares:
+No ZenCode isso acontece em dois lugares:
 
 - **Automático** — a cascade da gateway (`_build_attempt_plan`): depois de um
   429 no primário, o próximo passo é um request "degraded + rotate" que chama
@@ -72,7 +72,7 @@ aceita o `retry-after` absurdo do servidor.
 A requisição precisa parecer vinda de um **cliente opencode real**, em três
 camadas:
 
-### 3.1. Headers de fio (o que a gateway do Kore faz)
+### 3.1. Headers de fio (o que a gateway do ZenCode faz)
 
 | Header | Valor | Nota |
 |---|---|---|
@@ -82,7 +82,7 @@ camadas:
 | `x-opencode-project` | 40 hex | Valor aleatório funciona; só o formato importa |
 | `x-opencode-client` | `cli` | |
 
-**Histórico do Kore:** a gateway mandava `User-Agent: OpenNexus-Gateway/1.0` e
+**Histórico do ZenCode:** a gateway mandava `User-Agent: OpenNexus-Gateway/1.0` e
 nenhum header de sessão — por isso levava 429 em qualquer IP, mesmo com WARP
 recém-rotacionado. Corrigido: os headers acima são enviados em toda tentativa
 no primário (backends keyless não recebem nada disso).
@@ -93,10 +93,10 @@ Quando o cliente é o **opencode real** (nosso caso: o desktop manda o request
 para `http://127.0.0.1:4199/v1` e a gateway repassa), o corpo **já sai oficial**
 — prompt de sistema do agente (21.362 chars) + as 7 tools core
 (`edit`, `glob`, `grep`, `read`, `todowrite`, `webfetch`, `write`). A gateway do
-Kore **não injeta nem injetará** shape: o `sanitize` do contexto só deduplica
+ZenCode **não injeta nem injetará** shape: o `sanitize` do contexto só deduplica
 tools por nome e cap o system em 32k chars (o prompt oficial passa inteiro).
 
-Se um dia o Kore servir clientes que não constroem o corpo oficial (curl,
+Se um dia o ZenCode servir clientes que não constroem o corpo oficial (curl,
 scripts), o 429 volta por forma — nesse caso, o request precisa ganhar o corpo
 de agente antes de ir ao upstream.
 
@@ -131,7 +131,7 @@ Verificado por bisect A/B com controle intercalado:
 | Rotacionar IP sem corrigir headers de fio | 429 é recusa de forma, não de IP — 24 hops de guard com probe ✓ e chat ✗ 17s depois |
 | Trocar session id / project id / UA aleatórios para "zerar quota" | O gateway recusa forma não-oficial com o mesmo 429 (auto-rotate do LarpCode: "rotating those values causes the refusals") |
 | Reset de banco de dados / limpar estado local de quota | Não existe tal mecanismo nem no LarpCode nem no opencode; quota é controlada no servidor |
-| Confiar no status 200 como prova de sucesso | 200 pode ser do **fallback** (Pollinations etc. — ver seção 5); sempre checar o header `x-larpcode-fallback` no LarpCode / `last_model` + `last_model_backend` no Kore |
+| Confiar no status 200 como prova de sucesso | 200 pode ser do **fallback** (Pollinations etc. — ver seção 5); sempre checar o header `x-larpcode-fallback` no LarpCode / `last_model` + `last_model_backend` no ZenCode |
 | Confiar no `retry-after` do servidor | Valores absurdos (~23h); a mensagem do 429 não distingue quota de forma |
 | Testar com rajadas de requests | Drena a janela de quota e inverte conclusões (request perfeito também dá 429) |
 | Token derivado do nonce como credencial | Rejeitado; só `Bearer public` literal |
@@ -147,7 +147,7 @@ conhecido-bom também falha na mesma janela.
 
 ## 5. Como diagnosticar quando voltar a falhar
 
-1. **Olhe o log da gateway** — `~/.local/share/Kore/logs/gateway.log`:
+1. **Olhe o log da gateway** — `~/.local/share/ZenCode/logs/gateway.log`:
    `attempt N (<model>) HTTP 429` seguido do cooldown aplicado. Com o clamp
    novo, retry em no máximo 5min (antes podia ser 1h).
 2. **Descarte fallback silencioso** — na resposta via gateway, confira qual
