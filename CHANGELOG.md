@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.53 — Correção da tela de carregamento
+
+- Corrigido o app ficar preso na tela de carregamento após a atualização: o runtime interno foi reconstruído a partir da base funcional da 1.0.51 e será extraído novamente ao abrir.
+- Versão atualizada para 1.0.53 (versionCode 54) e runtime interno para 48.
+
 ## 1.0.52 — Removido o aviso fixo de controle total
 
 - Removida a faixa de aviso **Controle total ativo** do topo do chat, incluindo os botões de minimizar e desligar.

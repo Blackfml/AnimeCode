@@ -18,8 +18,8 @@ SRC_JAVA = PACKAGING / "src"
 MANIFEST = PACKAGING / "AndroidManifest.xml"
 DIST = PROJECT / "dist"
 OUTPUT = DIST / "ZenCode.apk"
-VERSION_CODE = 53
-VERSION_NAME = "1.0.52"
+VERSION_CODE = 54
+VERSION_NAME = "1.0.53"
 TERMUX_PREFIX = Path(os.environ.get("PREFIX") or sys.prefix)
 HOME = Path.home()
 

@@ -1,4 +1,4 @@
 {
-  "version": "1.0.52",
-  "markdown": "## Novidades do ZenCode 1.0.52\n\n\n- Removida a faixa de aviso **Controle total ativo** do topo do chat, incluindo os botões de minimizar e desligar.\n- O interruptor **Modo controle total** continua normal nas Configurações, com confirmação ao ativar e aviso sobre riscos.\n- Versão atualizada para 1.0.52 (versionCode 53) e runtime interno para 47.\n\n"
+  "version": "1.0.53",
+  "markdown": "## Novidades do ZenCode 1.0.53\n\n\n- Corrigido o app ficar preso na tela de carregamento após a atualização: o runtime interno foi reconstruído a partir da base funcional da 1.0.51 e será extraído novamente ao abrir.\n- Versão atualizada para 1.0.53 (versionCode 54) e runtime interno para 48.\n\n"
 }
