@@ -142,7 +142,7 @@ public class ZenCodeService extends Service {
                         }
                     }
                     try {
-                        Thread.sleep(200L);
+                        Thread.sleep(600L);
                     } catch (InterruptedException ignored) {
                         break;
                     }

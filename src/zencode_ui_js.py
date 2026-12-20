@@ -1088,8 +1088,8 @@ _ZENCODE_NATIVE_UI_JS = r'''
 
   async function syncPluginBundle(force = false) {
     try {
-      const b = await api('/api/plugins/bundle');
-      if (!force && b.revision === pluginRev) return;
+      const b = await api('/api/plugins/bundle' + (force ? '?force=1' : (pluginRev ? '?known=' + encodeURIComponent(pluginRev) : '')));
+      if (!force && (b.changed === false || b.revision === pluginRev)) return;
       pluginRev = b.revision;
       pluginHubPlugins = Array.isArray(b.plugins) ? b.plugins : [];
       pluginRuntimeErrors = {};

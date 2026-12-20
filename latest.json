@@ -1,7 +1,8 @@
 {
-    "url":  "https://github.com/RyanNXZ9/Kore/releases/download/v1.0.19/ZenCodeSetup-1.0.19-x64.exe",
-    "notes":  "ZenCode 1.0.19 completo: ZenCode Dev (7 ferramentas), Dot Assistente Pessoal (Companion, Modo Live, Memória visual, Rotinas, Briefing e Personalidade adaptativa), ZenCode Studio (9 ferramentas + exportação real PDF/DOCX/PPTX/XLSX), nova sidebar flutuante e Discord Rich Presence automático (níveis 1-9).",
-    "published_at":  "2026-12-15T17:47:25Z",
-    "version":  "1.0.19",
-    "sha256":  "420a87a555edfaf98857e9757dfa38d7dbb4cfbd239b6010155b685fad5b3a3b"
+  "url": "https://github.com/Blackfml/AnimeCode/releases/download/v1.0.55/ZenCode-1.0.55.apk",
+  "notes": "## Novidades do ZenCode 1.0.55\n\n\n- A verificação de integridade dos binários WARP/Aether que rodava a cada atualização de status agora fica em cache; os arquivos só são recalculados quando o binário ou checksum muda, eliminando a leitura repetida de ~33 MB a cada poucos segundos.\n- O bundle de plugins agora é cacheado no daemon e o app envia a revisão conhecida; quando nada mudou, a resposta é mínima em vez de reenviar CSS/JS e reler arquivos do disco.\n- A extração do runtime na atualização ficou mais leve: arquivos binários grandes são detectados sem carregar o conteúdo inteiro para memória.\n- O observador de links externos do serviço Android passou a consultar o arquivo a cada 600 ms em vez de 200 ms.\n- Versão atualizada para 1.0.55 (versionCode 56) e runtime interno para 50.\n\n",
+  "published_at": "2026-12-20T12:22:31Z",
+  "version": "1.0.55",
+  "sha256": "7c63a6a2d7889dfb93fca76fab491edfaf5aa72f8d1eb69c395bb37aabd6c5b0",
+  "size": 148165573
 }

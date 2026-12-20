@@ -243,6 +243,36 @@ def test_warp_aether_sha256_verification(tmp_path: Path, monkeypatch: pytest.Mon
     assert "sha256_mismatch" in err2
 
 
+def test_warp_aether_locate_binary_caches_sha256(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    bin_name, sha_name = warp_aether._binary_names()
+    exe = tmp_path / bin_name
+    sha_file = tmp_path / sha_name
+    payload = b"fake-aether-binary-v1"
+    exe.write_bytes(payload)
+    sha_file.write_text(f"{hashlib.sha256(payload).hexdigest()}  {bin_name}\n", encoding="utf-8")
+    monkeypatch.setattr(warp_aether, "_assets_dir", lambda: tmp_path)
+    calls: list[Path] = []
+    orig = warp_aether._sha256_file
+
+    def counting(path: Path) -> str:
+        calls.append(path)
+        return orig(path)
+
+    monkeypatch.setattr(warp_aether, "_sha256_file", counting)
+    path, err = warp_aether.locate_binary()
+    assert err == "" and Path(path) == exe
+    assert len(calls) == 1
+    path2, err2 = warp_aether.locate_binary()
+    assert err2 == "" and path2 == path
+    assert len(calls) == 1
+    payload2 = b"fake-aether-binary-v2-changed"
+    exe.write_bytes(payload2)
+    sha_file.write_text(f"{hashlib.sha256(payload2).hexdigest()}  {bin_name}\n", encoding="utf-8")
+    path3, err3 = warp_aether.locate_binary()
+    assert err3 == "" and path3 == path
+    assert len(calls) == 2
+
+
 def test_warp_aether_escalation_and_argv(tmp_path: Path) -> None:
     assert warp_aether._next_escalation("masque", 0, "auto") == ("mim", 1)
     assert warp_aether._next_escalation("mim", 1, "auto") == ("gool", 2)

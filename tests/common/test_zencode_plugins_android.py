@@ -240,3 +240,67 @@ def test_android_blob_download_bridge_contract() -> None:
         assert needle in js, needle
     assert "MediaStore.Downloads.EXTERNAL_CONTENT_URI" in java
     assert "href.startsWith('blob:')" in js
+
+
+def test_plugin_bundle_cache_and_revision_only(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    payload = _make_zip(
+        "kore.json",
+        {"id": "pl", "name": "P", "entry_js": "index.js", "entry_css": "style.css"},
+        {"index.js": "console.log('cache');", "style.css": ".p{color:blue}"},
+    )
+    _install(tmp_path, monkeypatch, payload)
+    reads: list[str] = []
+    orig_read = zencode_plugins._read_plugin_file
+
+    def counting_read(pdir: Path, rel: str) -> str:
+        reads.append(rel)
+        return orig_read(pdir, rel)
+
+    monkeypatch.setattr(zencode_plugins, "_read_plugin_file", counting_read)
+    first = zencode_plugins.active_bundle()
+    assert reads
+    assert first["revision"]
+    reads.clear()
+    cached = zencode_plugins.active_bundle()
+    assert cached["revision"] == first["revision"]
+    assert cached["scripts"] == first["scripts"]
+    assert reads == []
+    same = zencode_plugins.active_bundle(known_revision=first["revision"])
+    assert same == {"ok": True, "revision": first["revision"], "changed": False}
+    assert reads == []
+    forced = zencode_plugins.active_bundle(known_revision=first["revision"], force=True)
+    assert forced["revision"] == first["revision"]
+    assert forced["scripts"] == first["scripts"]
+    assert reads
+
+
+def test_plugin_bundle_route_revision_only(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    payload = _make_zip(
+        "kore.json",
+        {"id": "pl", "name": "P", "entry_js": "index.js"},
+        {"index.js": "console.log('route');"},
+    )
+    orig_urlopen = urllib.request.urlopen
+    _install(tmp_path, monkeypatch, payload)
+    monkeypatch.setattr(urllib.request, "urlopen", orig_urlopen)
+    monkeypatch.setattr(zencode_daemon, "zencode_plugins", zencode_plugins)
+    srv = ThreadingHTTPServer(("127.0.0.1", 0), zencode_daemon._ZenCodeHandler)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    try:
+        base = f"http://127.0.0.1:{srv.server_port}/api/plugins/bundle"
+        with urllib.request.urlopen(base, timeout=3) as resp:
+            first = json.loads(resp.read())
+        rev = first["revision"]
+        assert first["scripts"] and first["css"] == ""
+        with urllib.request.urlopen(base + f"?known={rev}", timeout=3) as resp:
+            same = json.loads(resp.read())
+        assert same == {"ok": True, "revision": rev, "changed": False}
+        with urllib.request.urlopen(base + "?known=deadbeefdeadbeef", timeout=3) as resp:
+            other = json.loads(resp.read())
+        assert other["revision"] == rev and other["scripts"]
+        with urllib.request.urlopen(base + f"?known={rev}&force=1", timeout=3) as resp:
+            forced = json.loads(resp.read())
+        assert forced["revision"] == rev and forced["scripts"]
+    finally:
+        srv.shutdown()
+        srv.server_close()

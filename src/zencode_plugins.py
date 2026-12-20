@@ -61,9 +61,22 @@ def _load_installed() -> dict[str, dict[str, Any]]:
     return {}
 
 
+_BUNDLE_LOCK = threading.Lock()
+_BUNDLE_CACHE: dict[str, Any] = {"root": "", "stamp": None, "data": None}
+
+
+def _bundle_stamp() -> tuple[int, int]:
+    try:
+        stat = _state_file().stat()
+        return (stat.st_mtime_ns, stat.st_size)
+    except OSError:
+        return (0, 0)
+
+
 def _save_installed(data: dict[str, dict[str, Any]]) -> None:
     PLUGINS_DIR.mkdir(parents=True, exist_ok=True)
     atomic_write_json(_state_file(), data)
+    _BUNDLE_CACHE["data"] = None
 
 
 def _http_get(url: str, timeout: float = 10.0, max_bytes: int = MAX_ZIP_BYTES) -> bytes:
@@ -761,48 +774,68 @@ def _refresh_plugin_info(pid: str, info: dict[str, Any]) -> dict[str, Any]:
     return merged
 
 
-def active_bundle() -> dict[str, Any]:
+def active_bundle(known_revision: str = "", force: bool = False) -> dict[str, Any]:
     """Return CSS and JS payloads for all enabled plugins plus a revision hash."""
-    with _LOCK:
-        installed = _load_installed()
-    css_parts: list[str] = []
-    scripts: list[dict[str, str]] = []
-    plugins: list[dict[str, Any]] = []
-    for pid, raw_info in sorted(installed.items()):
-        pdir = PLUGINS_DIR / pid
-        if not pdir.is_dir():
-            continue
-        info = _refresh_plugin_info(pid, raw_info)
-        enabled = bool(info.get("enabled", True))
-        perms = info.get("permissions") if isinstance(info.get("permissions"), list) else ["ui.inject"]
-        entry_js = str(info.get("entry_js") or "")
-        entry_css = str(info.get("entry_css") or "")
-        plugins.append({
-            "id": pid,
-            "name": str(info.get("name") or pid),
-            "version": str(info.get("version") or "1.0.0"),
-            "author": str(info.get("author") or "comunidade"),
-            "description": str(info.get("description") or ""),
-            "category": str(info.get("category") or "appearance"),
-            "entry_js": entry_js,
-            "entry_css": entry_css,
-            "permissions": perms,
-            "enabled": enabled,
-            "installed": True,
-            "compatible": _compatible(info, pid),
-            "native": _is_native_install(info),
-            "server": _plugin_server_script(pid) is not None,
-            "repo": str(info.get("repo") or ""),
-        })
-        if not enabled:
-            continue
-        css = _read_plugin_file(pdir, entry_css)
-        js = _read_plugin_file(pdir, entry_js)
-        if css:
-            css_parts.append(f"/* plugin:{pid} */\n{css}")
-        if js:
-            scripts.append({"id": pid, "name": str(info.get("name") or pid), "js": js, "permissions": perms})
-    combined_css = "\n\n".join(css_parts)
-    rev_src = combined_css + json.dumps(scripts, sort_keys=True)
-    revision = hashlib.sha256(rev_src.encode("utf-8")).hexdigest()[:16]
-    return {"ok": True, "revision": revision, "css": combined_css, "scripts": scripts, "plugins": plugins}
+    global _BUNDLE_CACHE
+    root = str(PLUGINS_DIR)
+    stamp = _bundle_stamp()
+    known = str(known_revision or "").strip()
+    if not force:
+        cached = _BUNDLE_CACHE.get("data")
+        if _BUNDLE_CACHE.get("root") == root and _BUNDLE_CACHE.get("stamp") == stamp and isinstance(cached, dict):
+            if known and cached.get("revision") == known:
+                return {"ok": True, "revision": known, "changed": False}
+            return cached
+    with _BUNDLE_LOCK:
+        cached = _BUNDLE_CACHE.get("data")
+        if not force and _BUNDLE_CACHE.get("root") == root and _BUNDLE_CACHE.get("stamp") == stamp and isinstance(cached, dict):
+            if known and cached.get("revision") == known:
+                return {"ok": True, "revision": known, "changed": False}
+            return cached
+        with _LOCK:
+            installed = _load_installed()
+        css_parts: list[str] = []
+        scripts: list[dict[str, str]] = []
+        plugins: list[dict[str, Any]] = []
+        for pid, raw_info in sorted(installed.items()):
+            pdir = PLUGINS_DIR / pid
+            if not pdir.is_dir():
+                continue
+            info = _refresh_plugin_info(pid, raw_info)
+            enabled = bool(info.get("enabled", True))
+            perms = info.get("permissions") if isinstance(info.get("permissions"), list) else ["ui.inject"]
+            entry_js = str(info.get("entry_js") or "")
+            entry_css = str(info.get("entry_css") or "")
+            plugins.append({
+                "id": pid,
+                "name": str(info.get("name") or pid),
+                "version": str(info.get("version") or "1.0.0"),
+                "author": str(info.get("author") or "comunidade"),
+                "description": str(info.get("description") or ""),
+                "category": str(info.get("category") or "appearance"),
+                "entry_js": entry_js,
+                "entry_css": entry_css,
+                "permissions": perms,
+                "enabled": enabled,
+                "installed": True,
+                "compatible": _compatible(info, pid),
+                "native": _is_native_install(info),
+                "server": _plugin_server_script(pid) is not None,
+                "repo": str(info.get("repo") or ""),
+            })
+            if not enabled:
+                continue
+            css = _read_plugin_file(pdir, entry_css)
+            js = _read_plugin_file(pdir, entry_js)
+            if css:
+                css_parts.append(f"/* plugin:{pid} */\n{css}")
+            if js:
+                scripts.append({"id": pid, "name": str(info.get("name") or pid), "js": js, "permissions": perms})
+        combined_css = "\n\n".join(css_parts)
+        rev_src = combined_css + json.dumps(scripts, sort_keys=True)
+        revision = hashlib.sha256(rev_src.encode("utf-8")).hexdigest()[:16]
+        result = {"ok": True, "revision": revision, "css": combined_css, "scripts": scripts, "plugins": plugins}
+        _BUNDLE_CACHE = {"root": root, "stamp": _bundle_stamp(), "data": result}
+        if not force and known and known == revision:
+            return {"ok": True, "revision": revision, "changed": False}
+        return result

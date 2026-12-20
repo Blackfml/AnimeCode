@@ -25,7 +25,7 @@ public final class RuntimeManager {
     public static final int OPENCODE_PORT = 42989;
     public static final int DAEMON_PORT = 42990;
     public static final int GATEWAY_PORT = 4299;
-    private static final String RUNTIME_VERSION = "48";
+    private static final String RUNTIME_VERSION = "50";
     private static final String DEFAULT_MODEL = "opencode/deepseek-v4.1-flash-free";
     private static final String TERMUX_PREFIX = "/data/data/com.termux/files/usr";
 
@@ -311,10 +311,21 @@ public final class RuntimeManager {
         if (length < oldBytes.length || length > 64L * 1024L * 1024L) {
             return;
         }
-        byte[] data = readAll(file);
-        if (isBinary(data)) {
+        byte[] probe = new byte[(int) Math.min(length, 8192L)];
+        int probed = 0;
+        try (FileInputStream in = new FileInputStream(file)) {
+            while (probed < probe.length) {
+                int read = in.read(probe, probed, probe.length - probed);
+                if (read < 0) {
+                    break;
+                }
+                probed += read;
+            }
+        }
+        if (isBinary(probe, probed)) {
             return;
         }
+        byte[] data = readAll(file);
         int pos = indexOf(data, oldBytes, 0);
         if (pos < 0) {
             return;
@@ -344,12 +355,12 @@ public final class RuntimeManager {
         }
     }
 
-    private static boolean isBinary(byte[] data) {
-        if (data.length >= 4 && data[0] == 0x7f && data[1] == 'E'
+    private static boolean isBinary(byte[] data, int length) {
+        if (length >= 4 && data[0] == 0x7f && data[1] == 'E'
                 && data[2] == 'L' && data[3] == 'F') {
             return true;
         }
-        int limit = Math.min(data.length, 8192);
+        int limit = Math.min(length, 8192);
         for (int i = 0; i < limit; i++) {
             if (data[i] == 0) {
                 return true;

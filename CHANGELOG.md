@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.0.55 — Menos uso de CPU e bateria em segundo plano
+
+- A verificação de integridade dos binários WARP/Aether que rodava a cada atualização de status agora fica em cache; os arquivos só são recalculados quando o binário ou checksum muda, eliminando a leitura repetida de ~33 MB a cada poucos segundos.
+- O bundle de plugins agora é cacheado no daemon e o app envia a revisão conhecida; quando nada mudou, a resposta é mínima em vez de reenviar CSS/JS e reler arquivos do disco.
+- A extração do runtime na atualização ficou mais leve: arquivos binários grandes são detectados sem carregar o conteúdo inteiro para memória.
+- O observador de links externos do serviço Android passou a consultar o arquivo a cada 600 ms em vez de 200 ms.
+- Versão atualizada para 1.0.55 (versionCode 56) e runtime interno para 50.
+
+## 1.0.54 — Modelo ao trocar de agente e favoritos no celular
+
+- Trocar de agente agora mantém o modelo selecionado no momento, em vez de voltar ao modelo anterior ou padrão daquele agente.
+- O seletor de modelos no celular ganhou uma estrela em cada modelo e uma seção de Favoritos no topo da lista; toque na estrela para favoritar ou remover sem fechar o seletor.
+- Versão atualizada para 1.0.54 (versionCode 55) e runtime interno para 49.
+
 ## 1.0.53 — Correção da tela de carregamento
 
 - Corrigido o app ficar preso na tela de carregamento após a atualização: o runtime interno foi reconstruído a partir da base funcional da 1.0.51 e será extraído novamente ao abrir.

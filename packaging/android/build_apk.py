@@ -12,14 +12,18 @@ from pathlib import Path
 
 PACKAGING = Path(__file__).resolve().parent
 PROJECT = PACKAGING.parents[1]
+sys.path.insert(0, str(PROJECT / "src"))
+
+from zencode_opencode_web import patch_bun_app_archive
+
 BUILD = PACKAGING / "build"
 RES = PACKAGING / "res"
 SRC_JAVA = PACKAGING / "src"
 MANIFEST = PACKAGING / "AndroidManifest.xml"
 DIST = PROJECT / "dist"
 OUTPUT = DIST / "ZenCode.apk"
-VERSION_CODE = 54
-VERSION_NAME = "1.0.53"
+VERSION_CODE = 56
+VERSION_NAME = "1.0.55"
 TERMUX_PREFIX = Path(os.environ.get("PREFIX") or sys.prefix)
 HOME = Path.home()
 
@@ -289,14 +293,24 @@ def build_runtime_zip(destination: Path) -> None:
             add_tree(zf, seen, pty, "usr/lib/opencode1/pty")
 
         add_file(zf, seen, TERMUX_PREFIX / "bin/bun", "usr/bin/bun")
+        opencode_lib = TERMUX_PREFIX / "lib/opencode"
+        archive_paths = sorted(opencode_lib.glob("bun-app-archive-*.bin")) if opencode_lib.is_dir() else []
+        archive_names = {path.name for path in archive_paths}
         add_tree(
             zf,
             seen,
-            TERMUX_PREFIX / "lib/opencode",
+            opencode_lib,
             "usr/lib/opencode",
             exclude_dirs={"__pycache__"},
-            exclude_files=OPENCODE_EXCLUDE_FILES,
+            exclude_files=OPENCODE_EXCLUDE_FILES | archive_names,
         )
+        for archive in archive_paths:
+            add_bytes(
+                zf,
+                seen,
+                f"usr/lib/opencode/{archive.name}",
+                patch_bun_app_archive(archive.read_bytes()),
+            )
 
         version = "2.5.1"
         package_json = TERMUX_PREFIX / "lib/opencode/package.json"

@@ -29,6 +29,37 @@ def test_locate_binary_selects_platform_pair(tmp_path: Path, monkeypatch: pytest
     assert Path(path).name == binary_name
 
 
+def test_locate_binary_caches_checksum_until_binary_changes(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    binary_name, checksum_name = warp_embedded._binary_names()
+    binary = tmp_path / binary_name
+    sha_file = tmp_path / checksum_name
+    payload = b"fake-usque-binary-v1"
+    binary.write_bytes(payload)
+    sha_file.write_text(hashlib.sha256(payload).hexdigest() + "  " + binary_name + "\n", encoding="utf-8")
+    monkeypatch.setattr(warp_embedded, "_assets_dir", lambda: tmp_path)
+    calls: list[Path] = []
+    orig = warp_embedded._sha256_file
+
+    def counting(path: Path) -> str:
+        calls.append(path)
+        return orig(path)
+
+    monkeypatch.setattr(warp_embedded, "_sha256_file", counting)
+    path, err = warp_embedded.locate_binary()
+    assert err == "" and Path(path).name == binary_name
+    assert len(calls) == 1
+    path2, err2 = warp_embedded.locate_binary()
+    assert err2 == "" and path2 == path
+    assert len(calls) == 1
+
+    payload2 = b"fake-usque-binary-v2-changed"
+    binary.write_bytes(payload2)
+    sha_file.write_text(hashlib.sha256(payload2).hexdigest() + "  " + binary_name + "\n", encoding="utf-8")
+    path3, err3 = warp_embedded.locate_binary()
+    assert err3 == "" and path3 == path
+    assert len(calls) == 2
+
+
 def test_locate_binary_rejects_checksum_mismatch(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     binary_name, checksum_name = warp_embedded._binary_names()
     (tmp_path / binary_name).write_bytes(b"modified")

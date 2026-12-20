@@ -367,7 +367,9 @@ class _ZenCodeHandler(BaseHTTPRequestHandler):
             res = zencode_plugins.server_status(pid)
             return self._send_json(200 if res.get("ok") else 400, res)
         if path == "/api/plugins/bundle":
-            return self._send_json(200, zencode_plugins.active_bundle())
+            force = (qs.get("force") or [""])[0] == "1"
+            known = "" if force else (qs.get("known") or qs.get("revision") or [""])[0]
+            return self._send_json(200, zencode_plugins.active_bundle(known_revision=known, force=force))
         if path == "/api/plugins/asset":
             plugin_id = ((qs.get("id") or [""])[0] or "").strip()
             rel = ((qs.get("path") or [""])[0] or "").strip()

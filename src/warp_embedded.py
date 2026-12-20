@@ -75,6 +75,30 @@ def _sha256_file(path: Path) -> str:
     return h.hexdigest().lower()
 
 
+_SHA256_CACHE: dict[tuple[str, int, int], str] = {}
+_SHA256_LOCK = threading.Lock()
+
+
+def _sha256_file_cached(path: Path) -> str:
+    try:
+        st = path.stat()
+    except OSError:
+        return _sha256_file(path)
+    key = (str(path), st.st_mtime_ns, st.st_size)
+    with _SHA256_LOCK:
+        cached = _SHA256_CACHE.get(key)
+    if cached is not None:
+        return cached
+    digest = _sha256_file(path)
+    with _SHA256_LOCK:
+        prefix = key[0]
+        stale = [k for k in _SHA256_CACHE if k[0] == prefix]
+        for item in stale:
+            _SHA256_CACHE.pop(item, None)
+        _SHA256_CACHE[key] = digest
+    return digest
+
+
 def _parse_expected_sha256(sha_file: Path) -> str | None:
     try:
         for line in sha_file.read_text(encoding="utf-8", errors="replace").splitlines():
@@ -112,7 +136,7 @@ def locate_binary() -> tuple[str, str]:
         if not expected:
             return "", f"sha256_invalid: {sha_file}"
         try:
-            actual = _sha256_file(exe)
+            actual = _sha256_file_cached(exe)
         except OSError as exc:
             return "", f"binary_unreadable: {exc}"
         if actual != expected:
