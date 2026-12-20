@@ -1,4 +1,4 @@
 {
-  "version": "1.0.51",
-  "markdown": "## Novidades do ZenCode 1.0.51\n\n\n- A faixa **Controle total ativo** agora pode ser minimizada no botão **−** e fica como uma pílula compacta “Controle total”; toque nela para expandir de novo. O estado é lembrado entre aberturas.\n- O HUD de tokens do Prism ganhou o botão **−** ao lado da pílula; minimizado, vira um pequeno indicador circular e pode ser reaberto com um toque. Também continua disponível em Aparência → Mascotes &amp; HUD.\n- Versão atualizada para 1.0.51 (versionCode 52) e runtime interno para 46.\n\n"
+  "version": "1.0.52",
+  "markdown": "## Novidades do ZenCode 1.0.52\n\n\n- Removida a faixa de aviso **Controle total ativo** do topo do chat, incluindo os botões de minimizar e desligar.\n- O interruptor **Modo controle total** continua normal nas Configurações, com confirmação ao ativar e aviso sobre riscos.\n- Versão atualizada para 1.0.52 (versionCode 53) e runtime interno para 47.\n\n"
 }

@@ -77,18 +77,6 @@ _ZENCODE_NATIVE_UI_JS = r'''
   .kr-fab[hidden]{display:none!important}
   .kr-fab.kr-fab-compact{width:30px;padding:0;justify-content:center;gap:0}
   .kr-fab.kr-fab-compact #krFabLabel{display:none}
-  .kr-full-access{position:fixed;left:50%;top:calc(52px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:2147482350;display:flex;align-items:center;gap:10px;max-width:min(520px,calc(100vw - 20px));padding:7px 9px 7px 12px;border-radius:11px;border:1px solid rgba(251,191,36,.55);background:color-mix(in srgb,var(--surface-raised-strong,#1a1e28) 88%,#7c2d12);color:var(--text-base,#eef1f7);font-family:inherit;font-size:12px;font-weight:600;line-height:1.25;box-shadow:0 10px 30px rgba(0,0,0,.45);box-sizing:border-box}
-  .kr-full-access[hidden]{display:none!important}
-  .kr-full-access-dot{flex:none;width:7px;height:7px;border-radius:50%;background:var(--v2-state-text-warning,#fbbf24);box-shadow:0 0 8px var(--v2-state-text-warning,#fbbf24);animation:krPulse 1.2s infinite}
-  .kr-full-access-label{min-width:0;flex:1 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .kr-full-access-short{display:none;white-space:nowrap}
-  .kr-full-access-min{flex:none;width:26px;height:26px;padding:0;border-radius:7px;border:1px solid rgba(251,191,36,.4);background:transparent;color:var(--v2-state-text-warning,#fbbf24);font-family:inherit;font-size:15px;font-weight:700;line-height:1;cursor:pointer}
-  .kr-full-access-min:active{background:rgba(251,191,36,.2)}
-  .kr-full-access-stop{flex:none;min-height:28px;padding:4px 10px;border-radius:7px;border:1px solid rgba(251,191,36,.55);background:rgba(251,191,36,.14);color:var(--v2-state-text-warning,#fbbf24);font-family:inherit;font-size:11.5px;font-weight:700;cursor:pointer}
-  .kr-full-access-stop:active{background:rgba(251,191,36,.25)}
-  .kr-full-access.kr-min{gap:6px;max-width:none;padding:5px 7px 5px 9px;border-radius:999px;cursor:pointer}
-  .kr-full-access.kr-min .kr-full-access-label,.kr-full-access.kr-min .kr-full-access-stop{display:none}
-  .kr-full-access.kr-min .kr-full-access-short{display:inline;font-size:11.5px}
   .kr-backdrop{position:fixed;inset:0;z-index:2147482900;background:color-mix(in srgb,var(--zencode-deep,var(--v2-background-bg-deep,#04060b)) 74%,transparent);display:grid;place-items:center;padding:12px;animation:krFade .14s ease-out;overscroll-behavior:contain}
   .kr-backdrop[hidden]{display:none!important}
   .kr-modal{--kr-bg:var(--zencode-deep,var(--background-strong,#0c0e14));--kr-panel:var(--zencode-panel,var(--surface-raised-base,#13161f));--kr-elev:var(--zencode-raised,var(--surface-raised-strong,#1a1e2a));--kr-line:var(--border-base,rgba(255,255,255,.09));--kr-text:var(--zencode-text,var(--text-base,#eef1f7));--kr-muted:var(--zencode-muted,var(--text-weak,#8f98ab));--kr-accent:var(--zencode-accent,var(--text-interactive-base,#96a8ff));--kr-on-accent:var(--zencode-on-accent,var(--text-on-brand-base,#090b10));--kr-warn:var(--v2-state-text-warning,var(--text-warning,#fbbf24));--kr-ok:var(--v2-state-text-success,var(--text-success,#4ade80));width:min(940px,calc(100vw - 24px));height:min(680px,calc(100vh - 24px));height:min(680px,calc(100dvh - 24px));display:grid;grid-template-columns:clamp(170px,22vw,214px) minmax(0,1fr);border-radius:16px;background:var(--kr-bg);border:1px solid var(--kr-line);box-shadow:0 32px 90px rgba(0,0,0,.72),inset 0 1px rgba(255,255,255,.06);color:var(--kr-text);overflow:hidden;font-family:inherit;font-size:13px;line-height:1.45}
@@ -236,7 +224,6 @@ _ZENCODE_NATIVE_UI_JS = r'''
     .kr-agent-row{flex-wrap:wrap}
     .kr-toast{left:12px;right:12px;bottom:max(12px,env(safe-area-inset-bottom));max-width:none;border-radius:10px;text-align:center}
     .kr-fab{top:max(10px,env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right))}
-    .kr-full-access{left:8px;right:8px;top:calc(52px + env(safe-area-inset-top,0px));transform:none;max-width:none}
   }
   @media(max-width:380px){.kr-scroll{padding-left:max(10px,env(safe-area-inset-left));padding-right:max(10px,env(safe-area-inset-right))}.kr-card{padding:11px}.kr-file-actions{margin-left:0;flex-basis:100%}}
   @media(max-height:560px) and (min-width:761px){.kr-backdrop{padding:8px}.kr-modal{height:min(680px,calc(100vh - 16px));height:min(680px,calc(100dvh - 16px))}.kr-side{padding-top:10px;padding-bottom:10px}.kr-side-foot{display:none}.kr-brand{padding-bottom:8px;margin-bottom:4px}.kr-side-btn{padding-top:6px;padding-bottom:6px}.kr-main-head{padding-top:10px;padding-bottom:8px}.kr-scroll{padding-top:12px;padding-bottom:16px}}
@@ -304,41 +291,6 @@ _ZENCODE_NATIVE_UI_JS = r'''
   fab.setAttribute('aria-label', 'Abrir ZenCode');
   fab.innerHTML = '<span class="kr-nav-dot" id="krFabDot" style="margin:0"></span><span id="krFabLabel">ZenCode</span>';
   document.body.appendChild(fab);
-
-  const fullAccessBanner = document.createElement('div');
-  fullAccessBanner.className = 'kr-full-access';
-  fullAccessBanner.id = 'krFullAccessBanner';
-  fullAccessBanner.hidden = true;
-  fullAccessBanner.setAttribute('role', 'status');
-  fullAccessBanner.innerHTML = '<span class="kr-full-access-dot" aria-hidden="true"></span><span class="kr-full-access-label">Controle total ativo: o agente executa ações sem pedir aprovação</span><span class="kr-full-access-short">Controle total</span><button type="button" class="kr-full-access-min" id="krFullAccessMin" title="Minimizar aviso" aria-label="Minimizar aviso">−</button><button type="button" class="kr-full-access-stop" id="krFullAccessStop">Desligar</button>';
-  if (window.__zencodeMobile) document.body.appendChild(fullAccessBanner);
-  let fullAccessMinimized = false;
-  try { fullAccessMinimized = localStorage.getItem('zencode.fullAccessMin') === '1'; } catch (e) {}
-  function setFullAccessMinimized(value) {
-    fullAccessMinimized = !!value;
-    try { localStorage.setItem('zencode.fullAccessMin', fullAccessMinimized ? '1' : '0'); } catch (e) {}
-    applyFullAccessBanner();
-  }
-  fullAccessBanner.querySelector('#krFullAccessMin').onclick = (e) => {
-    e.stopPropagation();
-    setFullAccessMinimized(!fullAccessMinimized);
-  };
-  fullAccessBanner.addEventListener('click', (e) => {
-    if (fullAccessMinimized && !e.target.closest('#krFullAccessStop') && !e.target.closest('#krFullAccessMin')) setFullAccessMinimized(false);
-  });
-  fullAccessBanner.querySelector('#krFullAccessStop').onclick = async () => {
-    try {
-      const res = await api('/api/settings', { method: 'POST', body: { full_access: false } });
-      if (!state.settings) state.settings = {};
-      state.settings.full_access = false;
-      applyFullAccessBanner();
-      if (activeTab === 'settings' && !backdrop.hidden) scheduleRender();
-      if (res && res.android_policy && res.android_policy !== 'ok' && res.android_policy !== 'fora do APK') toast('Controle total desativado, mas a política Android não foi aplicada: ' + res.android_policy);
-      else toast('Modo controle total desligado: comandos voltam a pedir aprovação.');
-    } catch (e) {
-      toast(e.message);
-    }
-  };
 
   // Native-style modal dialog
   const backdrop = document.createElement('div');
@@ -781,19 +733,6 @@ _ZENCODE_NATIVE_UI_JS = r'''
     const cfg = state.settings || {};
     fab.classList.toggle('kr-fab-compact', cfg.mobile_fab_compact === true);
     syncFabVisibility();
-    applyFullAccessBanner();
-  }
-  function applyFullAccessBanner() {
-    const active = window.__zencodeMobile === true && state.settings && state.settings.full_access === true;
-    fullAccessBanner.hidden = !active;
-    fullAccessBanner.classList.toggle('kr-min', !!fullAccessMinimized);
-    fullAccessBanner.setAttribute('aria-expanded', fullAccessMinimized ? 'false' : 'true');
-    const minBtn = fullAccessBanner.querySelector('#krFullAccessMin');
-    if (minBtn) {
-      minBtn.textContent = fullAccessMinimized ? '▸' : '−';
-      minBtn.title = fullAccessMinimized ? 'Expandir aviso' : 'Minimizar aviso';
-      minBtn.setAttribute('aria-label', minBtn.title);
-    }
   }
   function syncFabVisibility() {
     const cfg = state.settings || {};
@@ -2902,10 +2841,6 @@ _ZENCODE_NATIVE_UI_JS = r'''
           state.settings[el.dataset.cfg] = val;
           if (el.dataset.cfg === 'zencode_wordmark') wmStyle.textContent = val ? (WORDMARK_CSS || '') : '';
           if (el.dataset.cfg === 'mobile_fab_visible' || el.dataset.cfg === 'mobile_fab_compact') applyFabPrefs();
-          if (el.dataset.cfg === 'full_access') {
-            if (val) setFullAccessMinimized(false);
-            applyFullAccessBanner();
-          }
           if (el.dataset.cfg === 'full_access') {
             if (res && res.android_policy && res.android_policy !== 'ok' && res.android_policy !== 'fora do APK') toast('Configuração salva, mas a política Android não foi aplicada: ' + res.android_policy);
             else toast(val ? 'Modo controle total ativado: o agente executará ações sem pedir aprovação.' : 'Modo controle total desativado: comandos voltam a pedir aprovação.');

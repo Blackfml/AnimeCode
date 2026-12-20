@@ -127,8 +127,8 @@ def test_permission_localizer_is_only_active_in_mobile_loader() -> None:
 def test_apk_manifest_and_build_config_have_storage_permissions() -> None:
     root = Path(__file__).resolve().parents[2]
     manifest = (root / "packaging/android/AndroidManifest.xml").read_text(encoding="utf-8")
-    assert 'android:versionCode="52"' in manifest
-    assert 'android:versionName="1.0.51"' in manifest
+    assert 'android:versionCode="53"' in manifest
+    assert 'android:versionName="1.0.52"' in manifest
     assert "android.permission.MANAGE_EXTERNAL_STORAGE" in manifest
     assert "android.permission.REQUEST_INSTALL_PACKAGES" in manifest
     assert 'android:maxSdkVersion="32"' in manifest
@@ -136,8 +136,8 @@ def test_apk_manifest_and_build_config_have_storage_permissions() -> None:
     assert 'android:requestLegacyExternalStorage="true"' in manifest
 
     build = (root / "packaging/android/build_apk.py").read_text(encoding="utf-8")
-    assert "VERSION_CODE = 52" in build
-    assert "VERSION_NAME = \"1.0.51\"" in build
+    assert "VERSION_CODE = 53" in build
+    assert "VERSION_NAME = \"1.0.52\"" in build
     assert "OPENCODE_EXCLUDE_FILES" in build
     for name in (
         "libopentui-2m1sz0ec.so",
@@ -155,7 +155,7 @@ def test_apk_manifest_and_build_config_have_storage_permissions() -> None:
     assert '"action": "shell"' in build
 
     jars = (root / "packaging/android/src/com/kore/mobile/RuntimeManager.java").read_text(encoding="utf-8")
-    assert 'RUNTIME_VERSION = "46"' in jars
+    assert 'RUNTIME_VERSION = "47"' in jars
     assert 'env.put("PREFIX"' in jars
     assert 'env.put("EXTERNAL_STORAGE", "/storage/emulated/0")' in jars
     assert "ensureStorageLinks" in jars

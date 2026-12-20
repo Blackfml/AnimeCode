@@ -135,15 +135,10 @@ def test_backup_rejects_invalid_manifest(tmp_path: Path, monkeypatch) -> None:
         zencode_backup.restore_backup_bytes(buf.getvalue())
 
 
-def test_ui_exposes_banner_plugin_server_and_backup_controls() -> None:
+def test_ui_exposes_plugin_server_and_backup_controls_without_full_access_banner() -> None:
     root = Path(__file__).resolve().parents[2]
     ui = (root / "src/zencode_ui_js.py").read_text(encoding="utf-8")
     for needle in (
-        "krFullAccessBanner",
-        "Controle total ativo",
-        "krFullAccessStop",
-        "krFullAccessMin",
-        "fullAccessMinimized",
         "Servidor do plugin",
         "/api/plugins/server",
         "krBackupDownload",
@@ -153,6 +148,8 @@ def test_ui_exposes_banner_plugin_server_and_backup_controls() -> None:
         "/api/diagnostics/export",
     ):
         assert needle in ui, needle
+    for removed in ("krFullAccessBanner", "kr-full-access", "Controle total ativo", "krFullAccessStop"):
+        assert removed not in ui, removed
     daemon = (root / "src/zencode_daemon.py").read_text(encoding="utf-8")
     for needle in ("/api/plugins/server", "/api/backup/export", "/api/backup/restore", "/api/diagnostics/export"):
         assert needle in daemon, needle

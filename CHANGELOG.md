@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.52 — Removido o aviso fixo de controle total
+
+- Removida a faixa de aviso **Controle total ativo** do topo do chat, incluindo os botões de minimizar e desligar.
+- O interruptor **Modo controle total** continua normal nas Configurações, com confirmação ao ativar e aviso sobre riscos.
+- Versão atualizada para 1.0.52 (versionCode 53) e runtime interno para 47.
+
 ## 1.0.51 — Avisos minimizáveis
 
 - A faixa **Controle total ativo** agora pode ser minimizada no botão **−** e fica como uma pílula compacta “Controle total”; toque nela para expandir de novo. O estado é lembrado entre aberturas.
